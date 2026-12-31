@@ -22,7 +22,7 @@ h3{margin:20px 0 10px;font-size:18px;color:var(--accent-dark)}
 .card.phase{border-color:var(--accent);background:#f2f7fc}
 .hero{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;text-align:center;padding:22px 14px}
 .hero .muted{color:#bcd4ea}
-.hero .ghostbtn{border-color:#4a7ca8;color:#fff}
+.hero .ghostbtn{border-color:#7fa8c9;color:#fff;background:transparent;font-weight:700}
 .herotitle{font-size:24px;font-weight:800;margin-bottom:8px}
 .extitle{font-weight:700;font-size:16px}
 .muted{color:var(--muted);font-size:14px;margin:4px 0}
@@ -70,7 +70,7 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
   <section id="tab-exercises" hidden></section>
   <section id="tab-progress" hidden></section>
   <section id="tab-settings" hidden></section>
-  <footer>Alforsan <span>v1.1</span> — بياناتك على جهازك بس</footer>
+  <footer>Alforsan <span>v1.2</span> — بياناتك على جهازك بس</footer>
 </main>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" aria-live="polite"></div>
@@ -79,7 +79,7 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
   <button class="tabbtn" data-tab="programs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>الجداول</button>
   <button class="tabbtn" data-tab="exercises"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10"/></svg>التمارين</button>
   <button class="tabbtn" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/></svg>تقدمي</button>
-  <button class="tabbtn" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>إعدادات</button>
+  <button class="tabbtn" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>إعدادات</button>
 </nav>
 <script src="app.js"></script>
 </body>
