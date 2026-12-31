@@ -183,6 +183,7 @@ function finishWorkout(){
     if(pr&&mx>pr)broken.push(exName(e.exId).split(' •')[0]+' '+mx+' كغ');});
   state.sessions.push({id:'s'+Date.now(),date:today(),dayName:workout.dayName,entries:entries});
   workout=null;save();renderHome();
+  var tt=$('toast');tt.classList.toggle('pr',!!broken.length);
   toast(broken.length?'🎉 رقم قياسي جديد: '+broken.join('، '):'تم حفظ التمرين ✓');
 }
 function pickExercise(cb){
