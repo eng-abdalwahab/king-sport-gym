@@ -1,4 +1,4 @@
-/* الفرسان جيم v1.0 — offline-first, no login, data on device only */
+/* Alforsan v1.3 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -139,6 +139,12 @@ function renderHome(){
       var c=el('div','card row');
       c.appendChild(el('div',null,s.dayName+' — '+s.date));
       c.appendChild(el('div','muted',s.entries.length+' تمرين'));
+      var delS=el('button','smallbtn danger','حذف');
+      delS.addEventListener('click',function(){
+        if(!confirm('حذف تمرين '+s.dayName+' بتاريخ '+s.date+' نهائياً؟'))return;
+        state.sessions=state.sessions.filter(function(x){return x.id!==s.id;});
+        save();renderHome();toast('انحذف التمرين');});
+      c.appendChild(delS);
       box.appendChild(c);});
   }
 }
@@ -172,7 +178,7 @@ function renderWorkout(box){
       w.addEventListener('input',function(){st.w=parseFloat(w.value)||0;});
       reps.addEventListener('input',function(){st.r=parseInt(reps.value)||0;});
       var del=el('button','smallbtn','حذف');
-      del.addEventListener('click',function(){workout.entries[exId].splice(i,1);renderHome();});
+      del.addEventListener('click',function(){if(!confirm('حذف الجولة '+(i+1)+'؟'))return;workout.entries[exId].splice(i,1);renderHome();});
       r.appendChild(w);r.appendChild(el('span',null,'×'));r.appendChild(reps);r.appendChild(del);
       c.appendChild(r);});
     var add=el('button','ghostbtn','+ جولة');
@@ -182,7 +188,7 @@ function renderWorkout(box){
       sets.push({w:prev.w,r:prev.r});renderHome();});
     c.appendChild(add);
     var rm=el('button','smallbtn danger','إزالة التمرين');
-    rm.addEventListener('click',function(){delete workout.entries[exId];renderHome();});
+    rm.addEventListener('click',function(){if(!confirm('إزالة '+exName(exId)+' من هذا التمرين؟'))return;delete workout.entries[exId];renderHome();});
     c.appendChild(rm);
     box.appendChild(c);
   });
@@ -246,7 +252,7 @@ function renderPrograms(){
       var ed=el('button','smallbtn','تعديل');
       ed.addEventListener('click',function(){editDay(p,di);});
       var del=el('button','smallbtn danger','حذف اليوم');
-      del.addEventListener('click',function(){p.days.splice(di,1);save();renderPrograms();});
+      del.addEventListener('click',function(){if(!confirm('حذف يوم '+d.name+' من الجدول؟'))return;p.days.splice(di,1);save();renderPrograms();toast('انحذف اليوم');});
       r.appendChild(ed);r.appendChild(del);c.appendChild(r);});
     var addDay=el('button','ghostbtn','+ يوم جديد');
     addDay.addEventListener('click',function(){
@@ -291,7 +297,7 @@ function editDay(p,di){
     d.exercises.forEach(function(id,i){
       var r=el('div','row');r.appendChild(el('div',null,exName(id)));
       var del=el('button','smallbtn danger','حذف');
-      del.addEventListener('click',function(){d.exercises.splice(i,1);save();draw();});
+      del.addEventListener('click',function(){if(!confirm('حذف '+exName(id)+' من هذا اليوم؟'))return;d.exercises.splice(i,1);save();draw();});
       r.appendChild(del);list.appendChild(r);});}
   draw();
   var add=el('button','ghostbtn','+ أضف تمريناً');
@@ -320,6 +326,17 @@ function renderExercises(){
         var c=el('div','card row');
         c.appendChild(el('div',null,e.ar+' • '+e.en));
         var pr=prOf(e.id);if(pr)c.appendChild(el('div','prbadge','PR '+pr));
+        if(state.customExercises.some(function(x){return x.id===e.id;})){
+          var delE=el('button','smallbtn danger','حذف');
+          delE.addEventListener('click',function(){
+            if(!confirm('حذف تمرينك الخاص '+e.ar+'؟ بينحذف من جداولك وسجلاته وأرقامه القياسية.'))return;
+            state.customExercises=state.customExercises.filter(function(x){return x.id!==e.id;});
+            state.programs.forEach(function(p){p.days.forEach(function(d){
+              d.exercises=d.exercises.filter(function(id){return id!==e.id;});});});
+            state.sessions.forEach(function(ss){ss.entries=ss.entries.filter(function(en){return en.exId!==e.id;});});
+            state.sessions=state.sessions.filter(function(ss){return ss.entries.length;});
+            save();renderExercises();toast('انحذف التمرين');});
+          c.appendChild(delE);}
         list.appendChild(c);});});
   }
   search.addEventListener('input',draw);draw();
@@ -378,6 +395,15 @@ function renderProgress(){
   r.appendChild(wIn);r.appendChild(wBtn);bwCard.appendChild(r);
   box.appendChild(bwCard);
   drawChart(bwCanvas,state.bodyWeights.map(function(x){return {v:x.w};}),'وزن الجسم كغ');
+  state.bodyWeights.slice().reverse().slice(0,10).forEach(function(bw){
+    var br=el('div','card row');
+    br.appendChild(el('div',null,bw.w+' كغ — '+bw.date));
+    var delB=el('button','smallbtn danger','حذف');
+    delB.addEventListener('click',function(){
+      if(!confirm('حذف تسجيل وزن '+bw.w+' كغ بتاريخ '+bw.date+'؟'))return;
+      state.bodyWeights=state.bodyWeights.filter(function(x){return x.date!==bw.date;});
+      save();renderProgress();toast('انحذف التسجيل');});
+    br.appendChild(delB);box.appendChild(br);});
 
   box.appendChild(el('h3',null,'فترات التنشيف والتضخيم'));
   state.phases.forEach(function(p){
@@ -388,6 +414,13 @@ function renderProgress(){
       var act=el('button','smallbtn','تفعيل');
       act.addEventListener('click',function(){state.activePhaseId=p.id;save();renderProgress();});
       c.appendChild(act);}
+    var delPh=el('button','smallbtn danger','حذف الفترة');
+    delPh.addEventListener('click',function(){
+      if(!confirm('حذف فترة '+(p.type==='cut'?'التنشيف':'التضخيم')+' من '+p.start+'؟'))return;
+      state.phases=state.phases.filter(function(x){return x.id!==p.id;});
+      if(state.activePhaseId===p.id)state.activePhaseId=state.phases.length?state.phases[state.phases.length-1].id:null;
+      save();renderProgress();toast('انحذفت الفترة');});
+    c.appendChild(delPh);
     box.appendChild(c);});
   var newPhase=el('button','bigbtn','+ فترة جديدة');
   newPhase.addEventListener('click',function(){
@@ -423,7 +456,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'الفرسان جيم v1.0'));
+  info.appendChild(el('div',null,'Alforsan v1.3'));
   info.appendChild(el('div','muted','بياناتك على جهازك بس، بدون حساب. خذ نسخة احتياطية كل فترة حتى ما تضيع إذا غيّرت تلفونك.'));
   info.appendChild(el('div','muted','تمرينات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
