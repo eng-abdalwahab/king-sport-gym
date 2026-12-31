@@ -1,344 +1,431 @@
-// ═══════════════════════════════════
-//  KING SPORT GYM — app.js
-// ═══════════════════════════════════
-
-const COLORS = ["#ef4444","#f97316","#eab308","#22c55e","#3b82f6","#a855f7","#ec4899","#14b8a6"];
-const ICONS  = ["💪","🫁","🔙","🦵","🔝","⚡","🏋️","🤸","🔥","🦾"];
-
-const DEFAULT_MUSCLES = [
-  { id:1, name:"صدر",   icon:"🫁", color:"#ef4444", exercises:["بنش برس","فلاي كيبل","دمبل برس"] },
-  { id:2, name:"ظهر",   icon:"🔙", color:"#f97316", exercises:["ديدليفت","لات بول داون","روينج"] },
-  { id:3, name:"أرجل",  icon:"🦵", color:"#eab308", exercises:["سكوات","ليج برس","ليج كيرل"] },
-  { id:4, name:"أكتاف", icon:"🔝", color:"#3b82f6", exercises:["شولدر برس","لاترال ريز"] },
-  { id:5, name:"ذراع",  icon:"💪", color:"#22c55e", exercises:["كيرل بايسبس","تراي بوشداون"] },
-  { id:6, name:"بطن",   icon:"⚡", color:"#a855f7", exercises:["كرانش","بلانك"] },
+/* الفرسان جيم v1.0 — offline-first, no login, data on device only */
+'use strict';
+var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
+var EX = [
+ ['بنش برس','Bench Press','صدر'],['بنش مائل','Incline Bench Press','صدر'],['بنش دمبل','Dumbbell Bench Press','صدر'],
+ ['بنش دمبل مائل','Incline Dumbbell Press','صدر'],['تفتيح دمبل','Dumbbell Fly','صدر'],['كيبل كروس','Cable Fly','صدر'],
+ ['متوازي صدر','Chest Dips','صدر'],['ضغط أرضي','Push-Up','صدر'],['بيك ديك','Pec Deck','صدر'],['بنش سفلي','Decline Bench Press','صدر'],
+ ['ديدليفت','Deadlift','ظهر'],['سحب علوي','Lat Pulldown','ظهر'],['تجديف بار','Barbell Row','ظهر'],
+ ['تجديف دمبل','Dumbbell Row','ظهر'],['سحب أرضي','Seated Cable Row','ظهر'],['عقلة','Pull-Up','ظهر'],
+ ['تي بار','T-Bar Row','ظهر'],['سحب قبضة ضيقة','Close-Grip Pulldown','ظهر'],['رفعة رومانية','Romanian Deadlift','ظهر'],
+ ['فيس بول','Face Pull','ظهر'],['هايبر إكستنشن','Hyperextension','ظهر'],
+ ['سكوات','Squat','أرجل'],['ليج برس','Leg Press','أرجل'],['تمديد أرجل','Leg Extension','أرجل'],
+ ['ثني أرجل','Leg Curl','أرجل'],['لانجز','Lunges','أرجل'],['هاك سكوات','Hack Squat','أرجل'],
+ ['هيب ثرست','Hip Thrust','أرجل'],['سكوات أمامي','Front Squat','أرجل'],['بلغاريان سبليت','Bulgarian Split Squat','أرجل'],
+ ['رفعة سومو','Sumo Deadlift','أرجل'],['أبدكتور','Hip Abductor','أرجل'],
+ ['ضغط كتف بار','Overhead Press','كتف'],['ضغط كتف دمبل','Dumbbell Shoulder Press','كتف'],
+ ['رفرفة جانبية','Lateral Raise','كتف'],['رفرفة أمامية','Front Raise','كتف'],['رفرفة خلفية','Rear Delt Fly','كتف'],
+ ['أبرايت رو','Upright Row','كتف'],['شراجز','Shrugs','كتف'],['أرنولد برس','Arnold Press','كتف'],
+ ['كيرل بار','Barbell Curl','بايسبس'],['كيرل دمبل','Dumbbell Curl','بايسبس'],['هامر كيرل','Hammer Curl','بايسبس'],
+ ['كيرل كيبل','Cable Curl','بايسبس'],['بريتشر كيرل','Preacher Curl','بايسبس'],['كيرل مائل','Incline Curl','بايسبس'],
+ ['كونسنتريشن كيرل','Concentration Curl','بايسبس'],
+ ['دفع كيبل','Triceps Pushdown','ترايسبس'],['سكال كراشر','Skull Crusher','ترايسبس'],['متوازي ترايسبس','Triceps Dips','ترايسبس'],
+ ['تمديد فوق الرأس','Overhead Extension','ترايسبس'],['كيك باك','Kickback','ترايسبس'],['بنش قبضة ضيقة','Close-Grip Bench','ترايسبس'],
+ ['كرانش','Crunch','بطن'],['رفع أرجل معلق','Hanging Leg Raise','بطن'],['بلانك','Plank','بطن'],
+ ['كيبل كرانش','Cable Crunch','بطن'],['روسيان تويست','Russian Twist','بطن'],['عجلة البطن','Ab Wheel','بطن'],
+ ['سمانة واقف','Standing Calf Raise','سمانة'],['سمانة جالس','Seated Calf Raise','سمانة'],['سمانة ليج برس','Leg Press Calf Raise','سمانة']
+].map(function(e,i){return {id:'ex'+i, ar:e[0], en:e[1], muscle:e[2]};});
+function exByAr(name){ return EX.filter(function(e){return e.ar===name;})[0]; }
+function day(name, names){ return {name:name, exercises:names.map(function(n){return exByAr(n).id;})}; }
+var TEMPLATES = [
+ {id:'ppl', name:'Push / Pull / Legs', desc:'دفع، سحب، أرجل — كل عضلة مرتين بالأسبوع', days:[
+   day('Push — دفع',['بنش برس','بنش دمبل مائل','كيبل كروس','ضغط كتف دمبل','رفرفة جانبية','دفع كيبل','تمديد فوق الرأس']),
+   day('Pull — سحب',['ديدليفت','عقلة','تجديف بار','سحب أرضي','فيس بول','كيرل بار','هامر كيرل']),
+   day('Legs — أرجل',['سكوات','ليج برس','رفعة رومانية','تمديد أرجل','ثني أرجل','سمانة واقف'])]},
+ {id:'bro', name:'Bro Split', desc:'عضلة كل يوم بتركيز عالي', days:[
+   day('صدر',['بنش برس','بنش مائل','تفتيح دمبل','كيبل كروس','متوازي صدر']),
+   day('ظهر',['ديدليفت','سحب علوي','تجديف بار','سحب أرضي','تي بار']),
+   day('أرجل',['سكوات','ليج برس','تمديد أرجل','ثني أرجل','سمانة واقف']),
+   day('كتف',['ضغط كتف بار','رفرفة جانبية','رفرفة أمامية','رفرفة خلفية','شراجز']),
+   day('ذراعين',['كيرل بار','هامر كيرل','بريتشر كيرل','دفع كيبل','سكال كراشر'])]},
+ {id:'ul', name:'Upper / Lower', desc:'علوي وسفلي بالتناوب — 4 أيام', days:[
+   day('Upper — علوي',['بنش برس','تجديف بار','ضغط كتف دمبل','سحب علوي','رفرفة جانبية','كيرل دمبل','دفع كيبل']),
+   day('Lower — سفلي',['سكوات','رفعة رومانية','ليج برس','ثني أرجل','سمانة واقف'])]},
+ {id:'fb', name:'Full Body', desc:'الجسم كامل — 3 أيام', days:[
+   day('جسم كامل A',['سكوات','بنش برس','تجديف بار','ضغط كتف دمبل','كيرل بار']),
+   day('جسم كامل B',['ديدليفت','بنش دمبل مائل','سحب علوي','لانجز','دفع كيبل']),
+   day('جسم كامل C',['ليج برس','ضغط كتف بار','عقلة','هيب ثرست','هامر كيرل'])]},
+ {id:'arnold', name:'Arnold Split', desc:'صدر وظهر، كتف وذراعين، أرجل', days:[
+   day('صدر وظهر',['بنش برس','تجديف بار','بنش مائل','سحب علوي','كيبل كروس','سحب أرضي']),
+   day('كتف وذراعين',['ضغط كتف بار','رفرفة جانبية','كيرل بار','سكال كراشر','هامر كيرل','دفع كيبل']),
+   day('أرجل',['سكوات','ليج برس','ثني أرجل','تمديد أرجل','سمانة جالس'])]},
+ {id:'ap', name:'Anterior / Posterior', desc:'يوم أمامي ويوم خلفي', days:[
+   day('Anterior — أمامي',['بنش برس','ضغط كتف دمبل','سكوات','تمديد أرجل','كيرل بار','كرانش']),
+   day('Posterior — خلفي',['ديدليفت','تجديف بار','ثني أرجل','هيب ثرست','رفرفة خلفية','سمانة واقف'])]}
 ];
+var KEY='alfursan-v1';
+var state={customExercises:[],programs:[],activeProgramId:null,sessions:[],bodyWeights:[],phases:[],activePhaseId:null};
+try{ var raw=localStorage.getItem(KEY); if(raw) state=Object.assign(state,JSON.parse(raw)); }catch(e){}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('تخزين الجهاز ممتلئ');} }
+function $(id){return document.getElementById(id);}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2600);}
+function allExercises(){return EX.concat(state.customExercises);}
+function exName(id){var e=allExercises().filter(function(x){return x.id===id;})[0];return e?e.ar+' • '+e.en:id;}
+function today(){return new Date().toISOString().slice(0,10);}
+function lastEntry(exId,beforeId){
+  var best=null;
+  state.sessions.forEach(function(s){ if(s.id===beforeId)return;
+    s.entries.forEach(function(en){ if(en.exId===exId && en.sets.length) best={date:s.date,sets:en.sets}; }); });
+  return best;
+}
+function prOf(exId){var pr=0;state.sessions.forEach(function(s){s.entries.forEach(function(en){
+  if(en.exId===exId)en.sets.forEach(function(st){if(st.w>pr)pr=st.w;});});});return pr;}
+function activeProgram(){return state.programs.filter(function(p){return p.id===state.activeProgramId;})[0]||null;}
 
-// ── State ──────────────────────────
-let muscles  = JSON.parse(localStorage.getItem("ksg_muscles") || "null") || DEFAULT_MUSCLES;
-let history  = JSON.parse(localStorage.getItem("ksg_history") || "[]");
-let screen   = "main";   // main | muscle | log
-let activeId = null;
-let activeEx = null;
-let sets     = [{w:"",r:""}];
-let mainTab  = "muscles";
-let newMIcon = "💪";
-let newMColor= COLORS[0];
-let showForm = false;
-
-function save() {
-  localStorage.setItem("ksg_muscles", JSON.stringify(muscles));
-  localStorage.setItem("ksg_history", JSON.stringify(history));
+/* ---------- tabs ---------- */
+var currentTab='home';
+document.querySelectorAll('.tabbtn').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab);});});
+function showTab(t){currentTab=t;
+  document.querySelectorAll('.tabbtn').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
+  ['home','programs','exercises','progress','settings'].forEach(function(x){$('tab-'+x).hidden=x!==t;});
+  if(t==='home')renderHome(); if(t==='programs')renderPrograms();
+  if(t==='exercises')renderExercises(); if(t==='progress')renderProgress(); if(t==='settings')renderSettings();
+  window.scrollTo(0,0);
 }
 
-// ── Render helpers ─────────────────
-const $ = id => document.getElementById(id);
-const el = (tag, attrs={}, ...children) => {
-  const e = document.createElement(tag);
-  Object.entries(attrs).forEach(([k,v]) => {
-    if (k === "style" && typeof v === "object") Object.assign(e.style, v);
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2).toLowerCase(), v);
-    else e.setAttribute(k, v);
+/* ---------- home / workout ---------- */
+var workout=null; // {dayName, entries:{exId:[{w,r}]}}
+function renderHome(){
+  var box=$('tab-home');box.innerHTML='';
+  var phase=state.phases.filter(function(p){return p.id===state.activePhaseId;})[0];
+  if(phase){var pc=el('div','card phase');
+    pc.appendChild(el('div','cardtitle',(phase.type==='cut'?'فترة تنشيف':'فترة تضخيم')+' — من '+phase.start));
+    pc.appendChild(el('div','muted','الهدف: '+phase.cal+' سعرة • '+phase.protein+'غ بروتين'));
+    var bw=state.bodyWeights[state.bodyWeights.length-1];
+    if(bw)pc.appendChild(el('div','muted','آخر وزن جسم: '+bw.w+' كغ ('+bw.date+')'));
+    box.appendChild(pc);}
+  if(workout){renderWorkout(box);return;}
+  var prog=activeProgram();
+  var hero=el('div','card hero');
+  hero.appendChild(el('div','herotitle','جاهز للتمرين؟ 💪'));
+  if(prog){
+    hero.appendChild(el('div','muted','جدولك: '+prog.name));
+    prog.days.forEach(function(d){
+      var b=el('button','bigbtn','▶ ابدأ: '+d.name);
+      b.addEventListener('click',function(){startWorkout(d);});
+      hero.appendChild(b);});
+  }else{
+    hero.appendChild(el('div','muted','اختر جدولاً جاهزاً أو رتّب أيامك بنفسك'));
+    var b2=el('button','bigbtn','▶ اختر جدولك');b2.addEventListener('click',function(){showTab('programs');});
+    hero.appendChild(b2);
+  }
+  var free=el('button','ghostbtn','تمرين حر بدون جدول');
+  free.addEventListener('click',function(){startWorkout({name:'تمرين حر',exercises:[]});});
+  hero.appendChild(free);
+  box.appendChild(hero);
+  if(state.sessions.length){
+    box.appendChild(el('h3',null,'آخر تمريناتك'));
+    state.sessions.slice(-5).reverse().forEach(function(s){
+      var c=el('div','card row');
+      c.appendChild(el('div',null,s.dayName+' — '+s.date));
+      c.appendChild(el('div','muted',s.entries.length+' تمرين'));
+      box.appendChild(c);});
+  }
+}
+function startWorkout(d){
+  workout={dayName:d.name,entries:{}};
+  d.exercises.forEach(function(id){workout.entries[id]=[];});
+  renderHome();
+}
+function renderWorkout(box){
+  box.appendChild(el('h3',null,'تمرين: '+workout.dayName));
+  Object.keys(workout.entries).forEach(function(exId){
+    var c=el('div','card');
+    var head=el('div','row');
+    head.appendChild(el('div','extitle',exName(exId)));
+    var pr=prOf(exId); if(pr)head.appendChild(el('div','prbadge','PR '+pr+' كغ'));
+    c.appendChild(head);
+    var last=lastEntry(exId);
+    if(last)c.appendChild(el('div','muted','آخر مرة ('+last.date+'): '+
+      last.sets.map(function(s){return s.w+'×'+s.r;}).join(' ، ')));
+    workout.entries[exId].forEach(function(st,i){
+      var r=el('div','setrow');
+      r.appendChild(el('span',null,'جولة '+(i+1)));
+      var w=el('input');w.type='number';w.inputMode='decimal';w.value=st.w;w.placeholder='كغ';
+      var reps=el('input');reps.type='number';reps.inputMode='numeric';reps.value=st.r;reps.placeholder='تكرار';
+      w.addEventListener('input',function(){st.w=parseFloat(w.value)||0;});
+      reps.addEventListener('input',function(){st.r=parseInt(reps.value)||0;});
+      var del=el('button','smallbtn','حذف');
+      del.addEventListener('click',function(){workout.entries[exId].splice(i,1);renderHome();});
+      r.appendChild(w);r.appendChild(el('span',null,'×'));r.appendChild(reps);r.appendChild(del);
+      c.appendChild(r);});
+    var add=el('button','ghostbtn','+ جولة');
+    add.addEventListener('click',function(){
+      var sets=workout.entries[exId];
+      var prev=sets[sets.length-1]||(last&&last.sets[last.sets.length-1])||{w:'',r:''};
+      sets.push({w:prev.w,r:prev.r});renderHome();});
+    c.appendChild(add);
+    var rm=el('button','smallbtn danger','إزالة التمرين');
+    rm.addEventListener('click',function(){delete workout.entries[exId];renderHome();});
+    c.appendChild(rm);
+    box.appendChild(c);
   });
-  children.flat().forEach(c => e.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
-  return e;
-};
-
-const css = {
-  page:  { minHeight:"100vh", background:"#0a0a0a", color:"#f0f0f0", fontFamily:"system-ui,sans-serif", direction:"rtl" },
-  input: { background:"#1e1e2e", border:"1px solid #333", borderRadius:"8px", color:"#fff", padding:"10px 12px", fontSize:"14px", width:"100%", outline:"none" },
-  btn:   (bg="#ff6b00") => ({ background:bg, border:"none", borderRadius:"10px", color:"#fff", padding:"11px 16px", cursor:"pointer", fontWeight:"700", fontSize:"14px" }),
-};
-
-// ── RENDER ─────────────────────────
-function render() {
-  const root = $("root");
-  root.innerHTML = "";
-
-  if (screen === "main")   root.appendChild(renderMain());
-  if (screen === "muscle") root.appendChild(renderMuscle());
-  if (screen === "log")    root.appendChild(renderLog());
+  var addEx=el('button','ghostbtn','+ أضف تمريناً');
+  addEx.addEventListener('click',function(){pickExercise(function(id){
+    if(!workout.entries[id])workout.entries[id]=[];renderHome();});});
+  box.appendChild(addEx);
+  var finish=el('button','bigbtn','✓ إنهاء وحفظ التمرين');
+  finish.addEventListener('click',finishWorkout);
+  box.appendChild(finish);
+  var cancel=el('button','ghostbtn','إلغاء بدون حفظ');
+  cancel.addEventListener('click',function(){workout=null;renderHome();});
+  box.appendChild(cancel);
+}
+function finishWorkout(){
+  var entries=Object.keys(workout.entries).map(function(id){
+    return {exId:id,sets:workout.entries[id].filter(function(s){return s.w>0&&s.r>0;})};
+  }).filter(function(e){return e.sets.length;});
+  if(!entries.length){toast('سجّل جولة واحدة على الأقل');return;}
+  var broken=[];
+  entries.forEach(function(e){var pr=prOf(e.exId);
+    var mx=Math.max.apply(null,e.sets.map(function(s){return s.w;}));
+    if(pr&&mx>pr)broken.push(exName(e.exId).split(' •')[0]+' '+mx+' كغ');});
+  state.sessions.push({id:'s'+Date.now(),date:today(),dayName:workout.dayName,entries:entries});
+  workout=null;save();renderHome();
+  toast(broken.length?'🎉 رقم قياسي جديد: '+broken.join('، '):'تم حفظ التمرين ✓');
+}
+function pickExercise(cb){
+  var sheet=$('sheet');sheet.innerHTML='';sheet.classList.add('open');
+  sheet.appendChild(el('h3',null,'اختر تمريناً'));
+  var search=el('input','search');search.placeholder='ابحث بالعربي أو الإنجليزي…';
+  sheet.appendChild(search);
+  var list=el('div','sheetlist');sheet.appendChild(list);
+  function draw(){
+    list.innerHTML='';var q=search.value.trim().toLowerCase();
+    allExercises().filter(function(e){return !q||e.ar.indexOf(q)>-1||e.en.toLowerCase().indexOf(q)>-1;})
+    .forEach(function(e){var b=el('button','listbtn',e.ar+' • '+e.en+' ('+e.muscle+')');
+      b.addEventListener('click',function(){sheet.classList.remove('open');cb(e.id);});
+      list.appendChild(b);});
+  }
+  search.addEventListener('input',draw);draw();
+  var close=el('button','ghostbtn','إغلاق');
+  close.addEventListener('click',function(){sheet.classList.remove('open');});
+  sheet.appendChild(close);
 }
 
-// ════════════════════════════════════
-//  SCREEN: MAIN
-// ════════════════════════════════════
-function renderMain() {
-  const div = el("div", { style: css.page });
-
-  // Header
-  div.appendChild(el("div", { style:{ background:"linear-gradient(90deg,#ff6b00,#ff0080)", padding:"18px 16px", textAlign:"center" }},
-    el("div", { style:{ fontSize:"22px", fontWeight:"900", letterSpacing:"1px" }}, "👑 King Sport Gym"),
-    el("div", { style:{ fontSize:"12px", opacity:".8", marginTop:"4px" }}, new Date().toLocaleDateString("ar-SA", { weekday:"long", year:"numeric", month:"long", day:"numeric" }))
-  ));
-
-  // Tabs
-  const tabBar = el("div", { style:{ display:"flex", background:"#111", borderBottom:"1px solid #222" }});
-  [["muscles","🏋️ العضلات"],["history","📊 السجل"]].forEach(([k,l]) => {
-    const active = mainTab === k;
-    const t = el("button", {
-      style:{ flex:"1", padding:"13px", background:"none", border:"none", color: active?"#ff6b00":"#888",
-              fontWeight: active?"800":"500", fontSize:"14px", cursor:"pointer",
-              borderBottom: active?"3px solid #ff6b00":"3px solid transparent" },
-      onClick: () => { mainTab = k; render(); }
-    }, l);
-    tabBar.appendChild(t);
-  });
-  div.appendChild(tabBar);
-
-  const body = el("div", { style:{ padding:"14px 14px 90px" }});
-
-  if (mainTab === "muscles") {
-    // Grid
-    const grid = el("div", { style:{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"10px", marginBottom:"14px" }});
-    muscles.forEach(m => {
-      const card = el("button", {
-        style:{ background:`linear-gradient(135deg,${m.color}22,${m.color}11)`, border:`1px solid ${m.color}44`,
-                borderRadius:"16px", padding:"20px 14px", cursor:"pointer", textAlign:"center", color:"#fff", width:"100%" },
-        onClick: () => { activeId = m.id; screen = "muscle"; render(); }
-      },
-        el("div", { style:{ fontSize:"32px" }}, m.icon),
-        el("div", { style:{ fontWeight:"800", fontSize:"15px", marginTop:"6px" }}, m.name),
-        el("div", { style:{ fontSize:"11px", color:m.color, marginTop:"3px" }}, `${m.exercises.length} تمرين`)
-      );
-      grid.appendChild(card);
-    });
-    body.appendChild(grid);
-
-    // Add Muscle Button / Form
-    if (!showForm) {
-      body.appendChild(el("button", {
-        style:{ ...css.btn(), width:"100%" },
-        onClick: () => { showForm = true; newMIcon = "💪"; newMColor = COLORS[0]; render(); }
-      }, "+ إضافة عضلة جديدة"));
-    } else {
-      const form = el("div", { style:{ background:"#1e1e2e", border:"1px solid #ff6b0040", borderRadius:"14px", padding:"16px" }});
-      form.appendChild(el("div", { style:{ fontWeight:"700", color:"#ff6b00", marginBottom:"12px" }}, "✨ عضلة جديدة"));
-
-      const nameInput = el("input", { placeholder:"اسم العضلة...", style:{ ...css.input, marginBottom:"10px", display:"block" }});
-      form.appendChild(nameInput);
-
-      // Icon picker
-      form.appendChild(el("div", { style:{ fontSize:"12px", color:"#888", marginBottom:"6px" }}, "الأيقونة:"));
-      const iconRow = el("div", { style:{ display:"flex", flexWrap:"wrap", gap:"6px", marginBottom:"10px" }});
-      ICONS.forEach(ic => {
-        const b = el("button", {
-          style:{ background: newMIcon===ic?"#ff6b0030":"#252535", border: newMIcon===ic?"2px solid #ff6b00":"2px solid transparent",
-                  borderRadius:"8px", padding:"5px 8px", cursor:"pointer", fontSize:"20px" },
-          onClick: () => { newMIcon = ic; render(); setTimeout(() => nameInput.focus(), 0); }
-        }, ic);
-        iconRow.appendChild(b);
-      });
-      form.appendChild(iconRow);
-
-      // Color picker
-      form.appendChild(el("div", { style:{ fontSize:"12px", color:"#888", marginBottom:"6px" }}, "اللون:"));
-      const colorRow = el("div", { style:{ display:"flex", gap:"8px", marginBottom:"14px" }});
-      COLORS.forEach(c => {
-        const b = el("button", {
-          style:{ width:"28px", height:"28px", borderRadius:"50%", background:c, cursor:"pointer",
-                  border: newMColor===c?"3px solid #fff":"3px solid transparent" },
-          onClick: () => { newMColor = c; render(); }
-        });
-        colorRow.appendChild(b);
-      });
-      form.appendChild(colorRow);
-
-      const btns = el("div", { style:{ display:"flex", gap:"8px" }});
-      btns.appendChild(el("button", {
-        style:{ ...css.btn(), flex:"1" },
-        onClick: () => {
-          const name = nameInput.value.trim();
-          if (!name) return;
-          muscles.push({ id: Date.now(), name, icon: newMIcon, color: newMColor, exercises: [] });
-          save(); showForm = false; render();
-        }
-      }, "إضافة"));
-      btns.appendChild(el("button", {
-        style:{ ...css.btn("#2a2a2a"), flex:"1" },
-        onClick: () => { showForm = false; render(); }
-      }, "إلغاء"));
-      form.appendChild(btns);
-      body.appendChild(form);
-    }
-  }
-
-  if (mainTab === "history") {
-    if (history.length === 0) {
-      body.appendChild(el("div", { style:{ textAlign:"center", padding:"60px 0", color:"#555" }},
-        el("div", { style:{ fontSize:"40px" }}, "📊"),
-        el("p", { style:{ marginTop:"8px" }}, "لا يوجد سجل بعد")
-      ));
-    } else {
-      history.forEach(h => {
-        const card = el("div", { style:{ background:"#1e1e2e", border:`1px solid ${h.color}30`, borderRight:`4px solid ${h.color}`, borderRadius:"12px", padding:"12px 14px", marginBottom:"10px" }});
-        const top = el("div", { style:{ display:"flex", justifyContent:"space-between", marginBottom:"6px" }});
-        const left = el("div");
-        left.appendChild(el("span", { style:{ fontWeight:"700" }}, h.ex));
-        left.appendChild(el("span", { style:{ fontSize:"11px", color:h.color, marginRight:"8px", background:`${h.color}20`, borderRadius:"6px", padding:"2px 7px" }}, h.muscle));
-        top.appendChild(left);
-        top.appendChild(el("span", { style:{ color:"#ff6b00", fontWeight:"700" }}, `${h.vol} كغ`));
-        card.appendChild(top);
-        card.appendChild(el("div", { style:{ fontSize:"11px", color:"#555", marginBottom:"6px" }}, h.date));
-        const setsRow = el("div", { style:{ display:"flex", gap:"6px", flexWrap:"wrap" }});
-        h.sets.forEach((s,i) => {
-          setsRow.appendChild(el("span", { style:{ background:"#252540", borderRadius:"6px", padding:"3px 8px", fontSize:"12px" }}, `${s.w}كغ × ${s.r}`));
-        });
-        card.appendChild(setsRow);
-        body.appendChild(card);
-      });
-    }
-  }
-
-  div.appendChild(body);
-  return div;
+/* ---------- programs ---------- */
+function renderPrograms(){
+  var box=$('tab-programs');box.innerHTML='';
+  box.appendChild(el('h3',null,'جداولي'));
+  if(!state.programs.length)box.appendChild(el('div','muted','ما عندك جدول بعد — اختر من الجاهزة تحت أو أنشئ جدولك.'));
+  state.programs.forEach(function(p){
+    var c=el('div','card');
+    var head=el('div','row');
+    head.appendChild(el('div','extitle',p.name+(p.id===state.activeProgramId?' ✓ الحالي':'')));
+    c.appendChild(head);
+    p.days.forEach(function(d,di){
+      var r=el('div','row');
+      r.appendChild(el('div',null,d.name+' ('+d.exercises.length+' تمرين)'));
+      var ed=el('button','smallbtn','تعديل');
+      ed.addEventListener('click',function(){editDay(p,di);});
+      var del=el('button','smallbtn danger','حذف اليوم');
+      del.addEventListener('click',function(){p.days.splice(di,1);save();renderPrograms();});
+      r.appendChild(ed);r.appendChild(del);c.appendChild(r);});
+    var addDay=el('button','ghostbtn','+ يوم جديد');
+    addDay.addEventListener('click',function(){
+      var name=prompt('اسم اليوم:');if(!name)return;
+      p.days.push({name:name,exercises:[]});save();renderPrograms();});
+    c.appendChild(addDay);
+    if(p.id!==state.activeProgramId){
+      var act=el('button','bigbtn','اعتماد هذا الجدول');
+      act.addEventListener('click',function(){state.activeProgramId=p.id;save();renderPrograms();toast('صار جدولك الحالي ✓');});
+      c.appendChild(act);}
+    var delP=el('button','smallbtn danger','حذف الجدول');
+    delP.addEventListener('click',function(){
+      if(!confirm('حذف جدول '+p.name+'؟'))return;
+      state.programs=state.programs.filter(function(x){return x.id!==p.id;});
+      if(state.activeProgramId===p.id)state.activeProgramId=null;
+      save();renderPrograms();});
+    c.appendChild(delP);
+    box.appendChild(c);});
+  var mine=el('button','bigbtn','+ أنشئ جدولي الخاص');
+  mine.addEventListener('click',function(){
+    var name=prompt('اسم جدولك:');if(!name)return;
+    var p={id:'p'+Date.now(),name:name,days:[{name:'يوم 1',exercises:[]}]};
+    state.programs.push(p);state.activeProgramId=p.id;save();renderPrograms();});
+  box.appendChild(mine);
+  box.appendChild(el('h3',null,'جداول جاهزة'));
+  TEMPLATES.forEach(function(t){
+    var c=el('div','card');
+    c.appendChild(el('div','extitle',t.name));
+    c.appendChild(el('div','muted',t.desc+' — '+t.days.map(function(d){return d.name;}).join('، ')));
+    var b=el('button','ghostbtn','استخدم هذا الجدول');
+    b.addEventListener('click',function(){
+      var copy=JSON.parse(JSON.stringify(t));copy.id='p'+Date.now();
+      state.programs.push(copy);state.activeProgramId=copy.id;save();renderPrograms();
+      toast('صار جدولك، وبتقدر تعدّل عليه ✓');});
+    c.appendChild(b);box.appendChild(c);});
+}
+function editDay(p,di){
+  var d=p.days[di];var sheet=$('sheet');sheet.innerHTML='';sheet.classList.add('open');
+  sheet.appendChild(el('h3',null,'تعديل: '+d.name));
+  var list=el('div','sheetlist');sheet.appendChild(list);
+  function draw(){list.innerHTML='';
+    d.exercises.forEach(function(id,i){
+      var r=el('div','row');r.appendChild(el('div',null,exName(id)));
+      var del=el('button','smallbtn danger','حذف');
+      del.addEventListener('click',function(){d.exercises.splice(i,1);save();draw();});
+      r.appendChild(del);list.appendChild(r);});}
+  draw();
+  var add=el('button','ghostbtn','+ أضف تمريناً');
+  add.addEventListener('click',function(){pickExercise(function(id){
+    d.exercises.push(id);save();editDay(p,di);});});
+  sheet.appendChild(add);
+  var close=el('button','bigbtn','تم');
+  close.addEventListener('click',function(){sheet.classList.remove('open');renderPrograms();});
+  sheet.appendChild(close);
 }
 
-// ════════════════════════════════════
-//  SCREEN: MUSCLE
-// ════════════════════════════════════
-function renderMuscle() {
-  const m = muscles.find(x => x.id === activeId);
-  const div = el("div", { style: css.page });
-
-  div.appendChild(el("div", { style:{ background:`linear-gradient(90deg,${m.color},${m.color}88)`, padding:"18px 16px", textAlign:"center" }},
-    el("div", { style:{ fontSize:"20px", fontWeight:"900" }}, `${m.icon} ${m.name}`),
-    el("div", { style:{ fontSize:"12px", opacity:".8" }}, `${m.exercises.length} تمرين`)
-  ));
-
-  const body = el("div", { style:{ padding:"14px 14px 90px" }});
-
-  // Back
-  body.appendChild(el("button", {
-    style:{ background:"#1e1e2e", border:"none", color:"#aaa", borderRadius:"8px", padding:"7px 14px", cursor:"pointer", fontSize:"13px", marginBottom:"14px" },
-    onClick: () => { screen = "main"; render(); }
-  }, "← العضلات"));
-
-  // Add exercise input
-  const row = el("div", { style:{ display:"flex", gap:"8px", marginBottom:"16px" }});
-  const exInput = el("input", { placeholder:"اسم التمرين الجديد...", style:{ ...css.input, flex:"1" }});
-  exInput.addEventListener("keydown", e => { if (e.key === "Enter") addEx(); });
-  function addEx() {
-    const name = exInput.value.trim();
-    if (!name) return;
-    m.exercises.push(name);
-    save(); render();
+/* ---------- exercises ---------- */
+function renderExercises(){
+  var box=$('tab-exercises');box.innerHTML='';
+  var search=el('input','search');search.placeholder='ابحث بالعربي أو الإنجليزي…';
+  box.appendChild(search);
+  var list=el('div');box.appendChild(list);
+  function draw(){
+    list.innerHTML='';var q=search.value.trim().toLowerCase();
+    MUSCLES.forEach(function(m){
+      var items=allExercises().filter(function(e){return e.muscle===m&&
+        (!q||e.ar.indexOf(q)>-1||e.en.toLowerCase().indexOf(q)>-1);});
+      if(!items.length)return;
+      list.appendChild(el('h3',null,m));
+      items.forEach(function(e){
+        var c=el('div','card row');
+        c.appendChild(el('div',null,e.ar+' • '+e.en));
+        var pr=prOf(e.id);if(pr)c.appendChild(el('div','prbadge','PR '+pr));
+        list.appendChild(c);});});
   }
-  row.appendChild(exInput);
-  row.appendChild(el("button", { style:{ ...css.btn(m.color), whiteSpace:"nowrap" }, onClick: addEx }, "+ إضافة"));
-  body.appendChild(row);
-
-  // Exercise list
-  if (m.exercises.length === 0) {
-    body.appendChild(el("div", { style:{ textAlign:"center", padding:"40px 0", color:"#555" }},
-      el("div", { style:{ fontSize:"36px" }}, "🏋️"),
-      el("p", { style:{ marginTop:"8px" }}, "لا يوجد تمارين بعد")
-    ));
-  } else {
-    m.exercises.forEach((ex, i) => {
-      const card = el("div", { style:{ background:"#1e1e2e", border:`1px solid ${m.color}30`, borderRight:`4px solid ${m.color}`, borderRadius:"12px", padding:"12px 14px", marginBottom:"8px", display:"flex", alignItems:"center", gap:"10px" }});
-      card.appendChild(el("span", { style:{ flex:"1", fontWeight:"600" }}, ex));
-      card.appendChild(el("button", {
-        style:{ ...css.btn(m.color), padding:"7px 14px", fontSize:"13px" },
-        onClick: () => { activeEx = ex; sets = [{w:"",r:""}]; screen = "log"; render(); }
-      }, "تسجيل 🔥"));
-      card.appendChild(el("button", {
-        style:{ background:"none", border:"none", color:"#f44", cursor:"pointer", fontSize:"16px" },
-        onClick: () => { m.exercises.splice(i,1); save(); render(); }
-      }, "🗑️"));
-      body.appendChild(card);
-    });
-  }
-
-  // Delete muscle
-  body.appendChild(el("button", {
-    style:{ ...css.btn("#1a0a0a"), width:"100%", marginTop:"20px", border:"1px solid #f4444430", color:"#f44" },
-    onClick: () => {
-      if (confirm(`حذف عضلة ${m.name}؟`)) {
-        muscles = muscles.filter(x => x.id !== m.id);
-        save(); screen = "main"; render();
-      }
-    }
-  }, `🗑️ حذف عضلة ${m.name}`));
-
-  div.appendChild(body);
-  return div;
+  search.addEventListener('input',draw);draw();
+  var add=el('button','bigbtn','+ أضف تمرينك الخاص');
+  add.addEventListener('click',function(){
+    var ar=prompt('اسم التمرين بالعربي:');if(!ar)return;
+    var en=prompt('اسمه بالإنجليزي (اختياري):')||ar;
+    var muscle=prompt('العضلة ('+MUSCLES.join('، ')+'):','صدر');
+    if(MUSCLES.indexOf(muscle)<0)muscle='صدر';
+    state.customExercises.push({id:'c'+Date.now(),ar:ar,en:en,muscle:muscle});
+    save();renderExercises();toast('انضاف التمرين ✓');});
+  box.appendChild(add);
 }
 
-// ════════════════════════════════════
-//  SCREEN: LOG
-// ════════════════════════════════════
-function renderLog() {
-  const m = muscles.find(x => x.id === activeId);
-  const div = el("div", { style: css.page });
+/* ---------- progress ---------- */
+function drawChart(canvas,points,label){
+  var ctx=canvas.getContext('2d');var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  if(points.length<2){ctx.fillStyle='#9aa3b2';ctx.font='14px sans-serif';
+    ctx.fillText('سجّل مرتين على الأقل حتى يظهر الرسم',10,H/2);return;}
+  var vals=points.map(function(p){return p.v;});
+  var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
+  if(max===min){max+=1;min-=1;}
+  var pad=28;
+  ctx.strokeStyle='#3a4152';ctx.beginPath();
+  ctx.moveTo(pad,10);ctx.lineTo(pad,H-pad);ctx.lineTo(W-10,H-pad);ctx.stroke();
+  ctx.strokeStyle='#ffb020';ctx.lineWidth=2.5;ctx.beginPath();
+  points.forEach(function(p,i){
+    var x=pad+(W-pad-16)*i/(points.length-1);
+    var y=10+(H-pad-20)*(1-(p.v-min)/(max-min));
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  ctx.fillStyle='#ffb020';
+  points.forEach(function(p,i){
+    var x=pad+(W-pad-16)*i/(points.length-1);
+    var y=10+(H-pad-20)*(1-(p.v-min)/(max-min));
+    ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill();});
+  ctx.fillStyle='#e8ecf3';ctx.font='13px sans-serif';
+  ctx.fillText(label+' — أعلى '+max+' ، آخر '+vals[vals.length-1],pad,18);
+}
+function renderProgress(){
+  var box=$('tab-progress');box.innerHTML='';
+  box.appendChild(el('h3',null,'وزن الجسم'));
+  var bwCard=el('div','card');
+  var bwCanvas=el('canvas','chart');bwCanvas.width=640;bwCanvas.height=220;
+  bwCard.appendChild(bwCanvas);
+  var r=el('div','setrow');
+  var wIn=el('input');wIn.type='number';wIn.inputMode='decimal';wIn.placeholder='وزنك اليوم (كغ)';
+  var wBtn=el('button','smallbtn','سجّل');
+  wBtn.addEventListener('click',function(){
+    var w=parseFloat(wIn.value);if(!w)return;
+    state.bodyWeights=state.bodyWeights.filter(function(x){return x.date!==today();});
+    state.bodyWeights.push({date:today(),w:w});
+    state.bodyWeights.sort(function(a,b){return a.date<b.date?-1:1;});
+    save();renderProgress();toast('انحفظ وزنك ✓');});
+  r.appendChild(wIn);r.appendChild(wBtn);bwCard.appendChild(r);
+  box.appendChild(bwCard);
+  drawChart(bwCanvas,state.bodyWeights.map(function(x){return {v:x.w};}),'وزن الجسم كغ');
 
-  div.appendChild(el("div", { style:{ background:`linear-gradient(90deg,${m.color},${m.color}99)`, padding:"18px 16px", textAlign:"center" }},
-    el("div", { style:{ fontSize:"18px", fontWeight:"900" }}, `${m.icon} ${m.name} — ${activeEx}`)
-  ));
+  box.appendChild(el('h3',null,'فترات التنشيف والتضخيم'));
+  state.phases.forEach(function(p){
+    var c=el('div','card row');
+    c.appendChild(el('div',null,(p.type==='cut'?'تنشيف':'تضخيم')+' — من '+p.start+
+      ' • '+p.cal+' سعرة • '+p.protein+'غ بروتين'+(p.id===state.activePhaseId?' ✓ الحالية':'')));
+    if(p.id!==state.activePhaseId){
+      var act=el('button','smallbtn','تفعيل');
+      act.addEventListener('click',function(){state.activePhaseId=p.id;save();renderProgress();});
+      c.appendChild(act);}
+    box.appendChild(c);});
+  var newPhase=el('button','bigbtn','+ فترة جديدة');
+  newPhase.addEventListener('click',function(){
+    var type=confirm('فترة تنشيف؟ (إلغاء = تضخيم)')?'cut':'bulk';
+    var cal=parseInt(prompt('هدف السعرات اليومي:','2500'))||0;
+    var protein=parseInt(prompt('هدف البروتين اليومي (غرام):','180'))||0;
+    var p={id:'ph'+Date.now(),type:type,start:today(),cal:cal,protein:protein};
+    state.phases.push(p);state.activePhaseId=p.id;save();renderProgress();
+    toast('بدأت الفترة ✓');});
+  box.appendChild(newPhase);
 
-  const body = el("div", { style:{ padding:"14px 14px 90px" }});
-
-  // Back
-  body.appendChild(el("button", {
-    style:{ background:"#1e1e2e", border:"none", color:"#aaa", borderRadius:"8px", padding:"7px 14px", cursor:"pointer", fontSize:"13px", marginBottom:"14px" },
-    onClick: () => { screen = "muscle"; render(); }
-  }, "← رجوع"));
-
-  // Header row
-  const hdr = el("div", { style:{ display:"grid", gridTemplateColumns:"32px 1fr 1fr 32px", gap:"8px", color:"#888", fontSize:"12px", textAlign:"center", marginBottom:"6px" }});
-  ["#","وزن (كغ)","تكرارات",""].forEach(t => hdr.appendChild(el("span",{},t)));
-  body.appendChild(hdr);
-
-  // Sets
-  const setsContainer = el("div", { id:"sets-container" });
-  function renderSets() {
-    setsContainer.innerHTML = "";
-    sets.forEach((s, i) => {
-      const row = el("div", { style:{ display:"grid", gridTemplateColumns:"32px 1fr 1fr 32px", gap:"8px", marginBottom:"8px", alignItems:"center" }});
-      row.appendChild(el("div", { style:{ background:m.color, borderRadius:"7px", height:"34px", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:"800", fontSize:"13px", color:"#fff" }}, String(i+1)));
-      const wInput = el("input", { type:"number", placeholder:"0", style:{ ...css.input, textAlign:"center" }});
-      wInput.value = s.w;
-      wInput.addEventListener("input", e => { sets[i].w = e.target.value; });
-      const rInput = el("input", { type:"number", placeholder:"0", style:{ ...css.input, textAlign:"center" }});
-      rInput.value = s.r;
-      rInput.addEventListener("input", e => { sets[i].r = e.target.value; });
-      row.appendChild(wInput);
-      row.appendChild(rInput);
-      row.appendChild(el("button", {
-        style:{ background:"#2a0a0a", border:"none", borderRadius:"7px", color:"#f66", cursor:"pointer", height:"34px", fontSize:"14px", width:"100%" },
-        onClick: () => { sets.splice(i,1); renderSets(); }
-      }, "✕"));
-      setsContainer.appendChild(row);
-    });
-  }
-  renderSets();
-  body.appendChild(setsContainer);
-
-  body.appendChild(el("button", {
-    style:{ width:"100%", background:"transparent", border:"2px dashed #333", borderRadius:"10px", color:"#888", padding:"10px", cursor:"pointer", marginBottom:"10px", fontSize:"14px" },
-    onClick: () => { sets.push({w:"",r:""}); renderSets(); }
-  }, "+ إضافة عدة"));
-
-  body.appendChild(el("button", {
-    style:{ ...css.btn(m.color), width:"100%" },
-    onClick: () => {
-      const valid = sets.filter(s => s.w && s.r);
-      if (!valid.length) return;
-      const vol = valid.reduce((a,s) => a + parseFloat(s.w)*parseInt(s.r), 0);
-      history.unshift({
-        id: Date.now(), muscle: m.name, color: m.color, ex: activeEx,
-        sets: valid.map(s => ({w:s.w, r:s.r})), vol,
-        date: new Date().toLocaleDateString("ar-SA")
-      });
-      save();
-      sets = [{w:"",r:""}];
-      screen = "muscle"; render();
-    }
-  }, "💾 حفظ التمرين"));
-
-  div.appendChild(body);
-  return div;
+  box.appendChild(el('h3',null,'تقدم التمارين وأرقامك القياسية'));
+  var trained={};
+  state.sessions.forEach(function(s){s.entries.forEach(function(e){trained[e.exId]=true;});});
+  var ids=Object.keys(trained);
+  if(!ids.length)box.appendChild(el('div','muted','لسا ما سجلت تمرينات. ابدأ أول تمرين من الرئيسية.'));
+  ids.forEach(function(id){
+    var c=el('div','card');
+    var head=el('div','row');
+    head.appendChild(el('div','extitle',exName(id)));
+    head.appendChild(el('div','prbadge','PR '+prOf(id)+' كغ'));
+    c.appendChild(head);
+    var canvas=el('canvas','chart');canvas.width=640;canvas.height=200;
+    c.appendChild(canvas);box.appendChild(c);
+    var pts=[];
+    state.sessions.forEach(function(s){s.entries.forEach(function(e){
+      if(e.exId===id)pts.push({v:Math.max.apply(null,e.sets.map(function(x){return x.w;}))});});});
+    drawChart(canvas,pts,'أعلى وزن كغ');});
 }
 
-// ── Boot ───────────────────────────
-render();
+/* ---------- settings ---------- */
+function renderSettings(){
+  var box=$('tab-settings');box.innerHTML='';
+  box.appendChild(el('h3',null,'الإعدادات'));
+  var info=el('div','card');
+  info.appendChild(el('div',null,'الفرسان جيم v1.0'));
+  info.appendChild(el('div','muted','بياناتك على جهازك بس، بدون حساب. خذ نسخة احتياطية كل فترة حتى ما تضيع إذا غيّرت تلفونك.'));
+  info.appendChild(el('div','muted','تمرينات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
+  box.appendChild(info);
+  var exp=el('button','bigbtn','⬇ تصدير نسخة احتياطية');
+  exp.addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='alfursan-gym-backup.json';a.click();});
+  box.appendChild(exp);
+  var imp=el('button','ghostbtn','⬆ استيراد نسخة احتياطية');
+  var file=el('input');file.type='file';file.accept='application/json';file.hidden=true;
+  imp.addEventListener('click',function(){file.click();});
+  file.addEventListener('change',function(){
+    var f=file.files[0];if(!f)return;
+    f.text().then(function(t){
+      try{var data=JSON.parse(t);
+        if(!data.sessions)throw new Error('bad');
+        state=Object.assign({customExercises:[],programs:[],activeProgramId:null,
+          sessions:[],bodyWeights:[],phases:[],activePhaseId:null},data);
+        save();toast('تم الاستيراد ✓');showTab('home');
+      }catch(e){toast('الملف مش صالح');}});});
+  box.appendChild(imp);box.appendChild(file);
+  var install=el('button','ghostbtn','📲 ثبّت التطبيق على الشاشة الرئيسية');
+  install.addEventListener('click',function(){
+    if(window.deferredInstall){window.deferredInstall.prompt();}
+    else toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»');});
+  box.appendChild(install);
+}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.deferredInstall=e;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+showTab('home');
