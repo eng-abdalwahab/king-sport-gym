@@ -73,10 +73,29 @@ function prOf(exId){var pr=0;state.sessions.forEach(function(s){s.entries.forEac
   if(en.exId===exId)en.sets.forEach(function(st){if(st.w>pr)pr=st.w;});});});return pr;}
 function activeProgram(){return state.programs.filter(function(p){return p.id===state.activeProgramId;})[0]||null;}
 
+/* ---------- back-button navigation (navStack) ---------- */
+/*nav-start*/
+var navStack=[];
+function pushNav(fn){navStack.push(fn);try{history.pushState({alf:navStack.length},'');}catch(e){}}
+function popNav(after){
+  if(navStack.length){
+    var fn=navStack[navStack.length-1];
+    navStack[navStack.length-1]=function(){fn();if(after)after();};
+    history.back();
+  }else if(after)after();
+}
+window.addEventListener('popstate',function(){var fn=navStack.pop();if(fn)fn();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&navStack.length)history.back();});
+function openSheet(){var s=$('sheet');if(!s.classList.contains('open')){s.classList.add('open');
+  pushNav(function(){s.classList.remove('open');});}return s;}
+/*nav-end*/
+
 /* ---------- tabs ---------- */
 var currentTab='home';
 document.querySelectorAll('.tabbtn').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab);});});
-function showTab(t){currentTab=t;
+function showTab(t,fromBack){
+  if(!fromBack&&t!==currentTab){var prev=currentTab;pushNav(function(){showTab(prev,true);});}
+  currentTab=t;
   document.querySelectorAll('.tabbtn').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
   ['home','programs','exercises','progress','settings'].forEach(function(x){$('tab-'+x).hidden=x!==t;});
   if(t==='home')renderHome(); if(t==='programs')renderPrograms();
@@ -98,16 +117,16 @@ function renderHome(){
   if(workout){renderWorkout(box);return;}
   var prog=activeProgram();
   var hero=el('div','card hero');
-  hero.appendChild(el('div','herotitle','جاهز للتمرين؟ 💪'));
+  hero.appendChild(el('div','herotitle','جاهز للتمرين؟'));
   if(prog){
     hero.appendChild(el('div','muted','جدولك: '+prog.name));
     prog.days.forEach(function(d){
-      var b=el('button','bigbtn','▶ ابدأ: '+d.name);
+      var b=el('button','bigbtn','ابدأ: '+d.name);
       b.addEventListener('click',function(){startWorkout(d);});
       hero.appendChild(b);});
   }else{
     hero.appendChild(el('div','muted','اختر جدولاً جاهزاً أو رتّب أيامك بنفسك'));
-    var b2=el('button','bigbtn','▶ اختر جدولك');b2.addEventListener('click',function(){showTab('programs');});
+    var b2=el('button','bigbtn','اختر جدولك');b2.addEventListener('click',function(){showTab('programs');});
     hero.appendChild(b2);
   }
   var free=el('button','ghostbtn','تمرين حر بدون جدول');
@@ -126,6 +145,12 @@ function renderHome(){
 function startWorkout(d){
   workout={dayName:d.name,entries:{}};
   d.exercises.forEach(function(id){workout.entries[id]=[];});
+  pushNav(function(){
+    if(!workout)return;
+    var hasSets=Object.keys(workout.entries).some(function(id){return workout.entries[id].length;});
+    if(hasSets&&!confirm('الخروج من التمرين بدون حفظ؟')){pushNav(arguments.callee);return;}
+    workout=null;renderHome();
+  });
   renderHome();
 }
 function renderWorkout(box){
@@ -169,7 +194,7 @@ function renderWorkout(box){
   finish.addEventListener('click',finishWorkout);
   box.appendChild(finish);
   var cancel=el('button','ghostbtn','إلغاء بدون حفظ');
-  cancel.addEventListener('click',function(){workout=null;renderHome();});
+  cancel.addEventListener('click',function(){workout=null;renderHome();popNav();});
   box.appendChild(cancel);
 }
 function finishWorkout(){
@@ -182,12 +207,12 @@ function finishWorkout(){
     var mx=Math.max.apply(null,e.sets.map(function(s){return s.w;}));
     if(pr&&mx>pr)broken.push(exName(e.exId).split(' •')[0]+' '+mx+' كغ');});
   state.sessions.push({id:'s'+Date.now(),date:today(),dayName:workout.dayName,entries:entries});
-  workout=null;save();renderHome();
+  workout=null;save();renderHome();popNav();
   var tt=$('toast');tt.classList.toggle('pr',!!broken.length);
-  toast(broken.length?'🎉 رقم قياسي جديد: '+broken.join('، '):'تم حفظ التمرين ✓');
+  toast(broken.length?'رقم قياسي جديد: '+broken.join('، '):'تم حفظ التمرين ✓');
 }
 function pickExercise(cb){
-  var sheet=$('sheet');sheet.innerHTML='';sheet.classList.add('open');
+  var sheet=openSheet();sheet.innerHTML='';
   sheet.appendChild(el('h3',null,'اختر تمريناً'));
   var search=el('input','search');search.placeholder='ابحث بالعربي أو الإنجليزي…';
   sheet.appendChild(search);
@@ -196,12 +221,12 @@ function pickExercise(cb){
     list.innerHTML='';var q=search.value.trim().toLowerCase();
     allExercises().filter(function(e){return !q||e.ar.indexOf(q)>-1||e.en.toLowerCase().indexOf(q)>-1;})
     .forEach(function(e){var b=el('button','listbtn',e.ar+' • '+e.en+' ('+e.muscle+')');
-      b.addEventListener('click',function(){sheet.classList.remove('open');cb(e.id);});
+      b.addEventListener('click',function(){popNav(function(){cb(e.id);});});
       list.appendChild(b);});
   }
   search.addEventListener('input',draw);draw();
   var close=el('button','ghostbtn','إغلاق');
-  close.addEventListener('click',function(){sheet.classList.remove('open');});
+  close.addEventListener('click',function(){popNav();});
   sheet.appendChild(close);
 }
 
@@ -259,7 +284,7 @@ function renderPrograms(){
     c.appendChild(b);box.appendChild(c);});
 }
 function editDay(p,di){
-  var d=p.days[di];var sheet=$('sheet');sheet.innerHTML='';sheet.classList.add('open');
+  var d=p.days[di];var sheet=openSheet();sheet.innerHTML='';
   sheet.appendChild(el('h3',null,'تعديل: '+d.name));
   var list=el('div','sheetlist');sheet.appendChild(list);
   function draw(){list.innerHTML='';
@@ -274,7 +299,7 @@ function editDay(p,di){
     d.exercises.push(id);save();editDay(p,di);});});
   sheet.appendChild(add);
   var close=el('button','bigbtn','تم');
-  close.addEventListener('click',function(){sheet.classList.remove('open');renderPrograms();});
+  close.addEventListener('click',function(){popNav(function(){renderPrograms();});});
   sheet.appendChild(close);
 }
 
@@ -313,26 +338,26 @@ function renderExercises(){
 function drawChart(canvas,points,label){
   var ctx=canvas.getContext('2d');var W=canvas.width,H=canvas.height;
   ctx.clearRect(0,0,W,H);
-  if(points.length<2){ctx.fillStyle='#9aa3b2';ctx.font='14px sans-serif';
+  if(points.length<2){ctx.fillStyle='#55708a';ctx.font='14px sans-serif';
     ctx.fillText('سجّل مرتين على الأقل حتى يظهر الرسم',10,H/2);return;}
   var vals=points.map(function(p){return p.v;});
   var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
   if(max===min){max+=1;min-=1;}
   var pad=28;
-  ctx.strokeStyle='#3a4152';ctx.beginPath();
+  ctx.strokeStyle='#d5e1ee';ctx.beginPath();
   ctx.moveTo(pad,10);ctx.lineTo(pad,H-pad);ctx.lineTo(W-10,H-pad);ctx.stroke();
-  ctx.strokeStyle='#ffb020';ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.strokeStyle='#2470b3';ctx.lineWidth=2.5;ctx.beginPath();
   points.forEach(function(p,i){
     var x=pad+(W-pad-16)*i/(points.length-1);
     var y=10+(H-pad-20)*(1-(p.v-min)/(max-min));
     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
   ctx.stroke();
-  ctx.fillStyle='#ffb020';
+  ctx.fillStyle='#2470b3';
   points.forEach(function(p,i){
     var x=pad+(W-pad-16)*i/(points.length-1);
     var y=10+(H-pad-20)*(1-(p.v-min)/(max-min));
     ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill();});
-  ctx.fillStyle='#e8ecf3';ctx.font='13px sans-serif';
+  ctx.fillStyle='#16324a';ctx.font='13px sans-serif';
   ctx.fillText(label+' — أعلى '+max+' ، آخر '+vals[vals.length-1],pad,18);
 }
 function renderProgress(){
@@ -402,13 +427,13 @@ function renderSettings(){
   info.appendChild(el('div','muted','بياناتك على جهازك بس، بدون حساب. خذ نسخة احتياطية كل فترة حتى ما تضيع إذا غيّرت تلفونك.'));
   info.appendChild(el('div','muted','تمرينات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
-  var exp=el('button','bigbtn','⬇ تصدير نسخة احتياطية');
+  var exp=el('button','bigbtn','تصدير نسخة احتياطية');
   exp.addEventListener('click',function(){
     var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);
     a.download='alfursan-gym-backup.json';a.click();});
   box.appendChild(exp);
-  var imp=el('button','ghostbtn','⬆ استيراد نسخة احتياطية');
+  var imp=el('button','ghostbtn','استيراد نسخة احتياطية');
   var file=el('input');file.type='file';file.accept='application/json';file.hidden=true;
   imp.addEventListener('click',function(){file.click();});
   file.addEventListener('change',function(){
@@ -421,7 +446,7 @@ function renderSettings(){
         save();toast('تم الاستيراد ✓');showTab('home');
       }catch(e){toast('الملف مش صالح');}});});
   box.appendChild(imp);box.appendChild(file);
-  var install=el('button','ghostbtn','📲 ثبّت التطبيق على الشاشة الرئيسية');
+  var install=el('button','ghostbtn','ثبّت التطبيق على الشاشة الرئيسية');
   install.addEventListener('click',function(){
     if(window.deferredInstall){window.deferredInstall.prompt();}
     else toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»');});
