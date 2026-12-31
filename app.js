@@ -1,4 +1,4 @@
-/* Alforsan v1.3 — offline-first, no login, data on device only */
+/* Alforsan v1.4 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -28,11 +28,11 @@ var EX = [
 function exByAr(name){ return EX.filter(function(e){return e.ar===name;})[0]; }
 function day(name, names){ return {name:name, exercises:names.map(function(n){return exByAr(n).id;})}; }
 var TEMPLATES = [
- {id:'ppl', name:'Push / Pull / Legs', desc:'دفع، سحب، أرجل — كل عضلة مرتين بالأسبوع', days:[
+ {id:'ppl', name:'Push / Pull / Legs', desc:'دفع، سحب، أرجل — تُدرَّب كل عضلة مرتين في الأسبوع', days:[
    day('Push — دفع',['بنش برس','بنش دمبل مائل','كيبل كروس','ضغط كتف دمبل','رفرفة جانبية','دفع كيبل','تمديد فوق الرأس']),
    day('Pull — سحب',['ديدليفت','عقلة','تجديف بار','سحب أرضي','فيس بول','كيرل بار','هامر كيرل']),
    day('Legs — أرجل',['سكوات','ليج برس','رفعة رومانية','تمديد أرجل','ثني أرجل','سمانة واقف'])]},
- {id:'bro', name:'Bro Split', desc:'عضلة كل يوم بتركيز عالي', days:[
+ {id:'bro', name:'Bro Split', desc:'عضلة واحدة كل يوم بتركيز عالٍ', days:[
    day('صدر',['بنش برس','بنش مائل','تفتيح دمبل','كيبل كروس','متوازي صدر']),
    day('ظهر',['ديدليفت','سحب علوي','تجديف بار','سحب أرضي','تي بار']),
    day('أرجل',['سكوات','ليج برس','تمديد أرجل','ثني أرجل','سمانة واقف']),
@@ -41,7 +41,7 @@ var TEMPLATES = [
  {id:'ul', name:'Upper / Lower', desc:'علوي وسفلي بالتناوب — 4 أيام', days:[
    day('Upper — علوي',['بنش برس','تجديف بار','ضغط كتف دمبل','سحب علوي','رفرفة جانبية','كيرل دمبل','دفع كيبل']),
    day('Lower — سفلي',['سكوات','رفعة رومانية','ليج برس','ثني أرجل','سمانة واقف'])]},
- {id:'fb', name:'Full Body', desc:'الجسم كامل — 3 أيام', days:[
+ {id:'fb', name:'Full Body', desc:'الجسم بالكامل — 3 أيام', days:[
    day('جسم كامل A',['سكوات','بنش برس','تجديف بار','ضغط كتف دمبل','كيرل بار']),
    day('جسم كامل B',['ديدليفت','بنش دمبل مائل','سحب علوي','لانجز','دفع كيبل']),
    day('جسم كامل C',['ليج برس','ضغط كتف بار','عقلة','هيب ثرست','هامر كيرل'])]},
@@ -117,9 +117,9 @@ function renderHome(){
   if(workout){renderWorkout(box);return;}
   var prog=activeProgram();
   var hero=el('div','card hero');
-  hero.appendChild(el('div','herotitle','جاهز للتمرين؟'));
+  hero.appendChild(el('div','herotitle','هل أنت جاهز للتمرين؟'));
   if(prog){
-    hero.appendChild(el('div','muted','جدولك: '+prog.name));
+    hero.appendChild(el('div','muted','جدولك الحالي: '+prog.name));
     prog.days.forEach(function(d){
       var b=el('button','bigbtn','ابدأ: '+d.name);
       b.addEventListener('click',function(){startWorkout(d);});
@@ -129,12 +129,12 @@ function renderHome(){
     var b2=el('button','bigbtn','اختر جدولك');b2.addEventListener('click',function(){showTab('programs');});
     hero.appendChild(b2);
   }
-  var free=el('button','ghostbtn','تمرين حر بدون جدول');
+  var free=el('button','ghostbtn','تمرين حر من دون جدول');
   free.addEventListener('click',function(){startWorkout({name:'تمرين حر',exercises:[]});});
   hero.appendChild(free);
   box.appendChild(hero);
   if(state.sessions.length){
-    box.appendChild(el('h3',null,'آخر تمريناتك'));
+    box.appendChild(el('h3',null,'آخر جلساتك التدريبية'));
     state.sessions.slice(-5).reverse().forEach(function(s){
       var c=el('div','card row');
       c.appendChild(el('div',null,s.dayName+' — '+s.date));
@@ -143,7 +143,7 @@ function renderHome(){
       delS.addEventListener('click',function(){
         if(!confirm('حذف تمرين '+s.dayName+' بتاريخ '+s.date+' نهائياً؟'))return;
         state.sessions=state.sessions.filter(function(x){return x.id!==s.id;});
-        save();renderHome();toast('انحذف التمرين');});
+        save();renderHome();toast('تم حذف الجلسة');});
       c.appendChild(delS);
       box.appendChild(c);});
   }
@@ -154,7 +154,7 @@ function startWorkout(d){
   pushNav(function(){
     if(!workout)return;
     var hasSets=Object.keys(workout.entries).some(function(id){return workout.entries[id].length;});
-    if(hasSets&&!confirm('الخروج من التمرين بدون حفظ؟')){pushNav(arguments.callee);return;}
+    if(hasSets&&!confirm('هل تريد الخروج من التمرين من دون حفظ؟')){pushNav(arguments.callee);return;}
     workout=null;renderHome();
   });
   renderHome();
@@ -168,7 +168,7 @@ function renderWorkout(box){
     var pr=prOf(exId); if(pr)head.appendChild(el('div','prbadge','PR '+pr+' كغ'));
     c.appendChild(head);
     var last=lastEntry(exId);
-    if(last)c.appendChild(el('div','muted','آخر مرة ('+last.date+'): '+
+    if(last)c.appendChild(el('div','muted','الجلسة السابقة ('+last.date+'): '+
       last.sets.map(function(s){return s.w+'×'+s.r;}).join(' ، ')));
     workout.entries[exId].forEach(function(st,i){
       var r=el('div','setrow');
@@ -199,7 +199,7 @@ function renderWorkout(box){
   var finish=el('button','bigbtn','✓ إنهاء وحفظ التمرين');
   finish.addEventListener('click',finishWorkout);
   box.appendChild(finish);
-  var cancel=el('button','ghostbtn','إلغاء بدون حفظ');
+  var cancel=el('button','ghostbtn','إلغاء من دون حفظ');
   cancel.addEventListener('click',function(){workout=null;renderHome();popNav();});
   box.appendChild(cancel);
 }
@@ -220,7 +220,7 @@ function finishWorkout(){
 function pickExercise(cb){
   var sheet=openSheet();sheet.innerHTML='';
   sheet.appendChild(el('h3',null,'اختر تمريناً'));
-  var search=el('input','search');search.placeholder='ابحث بالعربي أو الإنجليزي…';
+  var search=el('input','search');search.placeholder='ابحث بالعربية أو الإنجليزية…';
   sheet.appendChild(search);
   var list=el('div','sheetlist');sheet.appendChild(list);
   function draw(){
@@ -239,8 +239,8 @@ function pickExercise(cb){
 /* ---------- programs ---------- */
 function renderPrograms(){
   var box=$('tab-programs');box.innerHTML='';
-  box.appendChild(el('h3',null,'جداولي'));
-  if(!state.programs.length)box.appendChild(el('div','muted','ما عندك جدول بعد — اختر من الجاهزة تحت أو أنشئ جدولك.'));
+  box.appendChild(el('h3',null,'جداولي التدريبية'));
+  if(!state.programs.length)box.appendChild(el('div','muted','ليس لديك جدول بعد — اختر من الجداول الجاهزة أدناه أو أنشئ جدولك الخاص.'));
   state.programs.forEach(function(p){
     var c=el('div','card');
     var head=el('div','row');
@@ -252,7 +252,7 @@ function renderPrograms(){
       var ed=el('button','smallbtn','تعديل');
       ed.addEventListener('click',function(){editDay(p,di);});
       var del=el('button','smallbtn danger','حذف اليوم');
-      del.addEventListener('click',function(){if(!confirm('حذف يوم '+d.name+' من الجدول؟'))return;p.days.splice(di,1);save();renderPrograms();toast('انحذف اليوم');});
+      del.addEventListener('click',function(){if(!confirm('حذف يوم '+d.name+' من الجدول؟'))return;p.days.splice(di,1);save();renderPrograms();toast('تم حذف اليوم');});
       r.appendChild(ed);r.appendChild(del);c.appendChild(r);});
     var addDay=el('button','ghostbtn','+ يوم جديد');
     addDay.addEventListener('click',function(){
@@ -261,7 +261,7 @@ function renderPrograms(){
     c.appendChild(addDay);
     if(p.id!==state.activeProgramId){
       var act=el('button','bigbtn','اعتماد هذا الجدول');
-      act.addEventListener('click',function(){state.activeProgramId=p.id;save();renderPrograms();toast('صار جدولك الحالي ✓');});
+      act.addEventListener('click',function(){state.activeProgramId=p.id;save();renderPrograms();toast('أصبح هذا جدولك الحالي ✓');});
       c.appendChild(act);}
     var delP=el('button','smallbtn danger','حذف الجدول');
     delP.addEventListener('click',function(){
@@ -286,7 +286,7 @@ function renderPrograms(){
     b.addEventListener('click',function(){
       var copy=JSON.parse(JSON.stringify(t));copy.id='p'+Date.now();
       state.programs.push(copy);state.activeProgramId=copy.id;save();renderPrograms();
-      toast('صار جدولك، وبتقدر تعدّل عليه ✓');});
+      toast('أصبح هذا جدولك، ويمكنك تعديله ✓');});
     c.appendChild(b);box.appendChild(c);});
 }
 function editDay(p,di){
@@ -312,7 +312,7 @@ function editDay(p,di){
 /* ---------- exercises ---------- */
 function renderExercises(){
   var box=$('tab-exercises');box.innerHTML='';
-  var search=el('input','search');search.placeholder='ابحث بالعربي أو الإنجليزي…';
+  var search=el('input','search');search.placeholder='ابحث بالعربية أو الإنجليزية…';
   box.appendChild(search);
   var list=el('div');box.appendChild(list);
   function draw(){
@@ -329,25 +329,25 @@ function renderExercises(){
         if(state.customExercises.some(function(x){return x.id===e.id;})){
           var delE=el('button','smallbtn danger','حذف');
           delE.addEventListener('click',function(){
-            if(!confirm('حذف تمرينك الخاص '+e.ar+'؟ بينحذف من جداولك وسجلاته وأرقامه القياسية.'))return;
+            if(!confirm('حذف تمرينك الخاص '+e.ar+'؟ سيُحذف من جداولك وسجلاته وأرقامه القياسية.'))return;
             state.customExercises=state.customExercises.filter(function(x){return x.id!==e.id;});
             state.programs.forEach(function(p){p.days.forEach(function(d){
               d.exercises=d.exercises.filter(function(id){return id!==e.id;});});});
             state.sessions.forEach(function(ss){ss.entries=ss.entries.filter(function(en){return en.exId!==e.id;});});
             state.sessions=state.sessions.filter(function(ss){return ss.entries.length;});
-            save();renderExercises();toast('انحذف التمرين');});
+            save();renderExercises();toast('تم حذف الجلسة');});
           c.appendChild(delE);}
         list.appendChild(c);});});
   }
   search.addEventListener('input',draw);draw();
-  var add=el('button','bigbtn','+ أضف تمرينك الخاص');
+  var add=el('button','bigbtn','+ أضف تمريناً خاصاً بك');
   add.addEventListener('click',function(){
-    var ar=prompt('اسم التمرين بالعربي:');if(!ar)return;
-    var en=prompt('اسمه بالإنجليزي (اختياري):')||ar;
+    var ar=prompt('اسم التمرين بالعربية:');if(!ar)return;
+    var en=prompt('اسمه بالإنجليزية (اختياري):')||ar;
     var muscle=prompt('العضلة ('+MUSCLES.join('، ')+'):','صدر');
     if(MUSCLES.indexOf(muscle)<0)muscle='صدر';
     state.customExercises.push({id:'c'+Date.now(),ar:ar,en:en,muscle:muscle});
-    save();renderExercises();toast('انضاف التمرين ✓');});
+    save();renderExercises();toast('تمت إضافة التمرين ✓');});
   box.appendChild(add);
 }
 
@@ -356,7 +356,7 @@ function drawChart(canvas,points,label){
   var ctx=canvas.getContext('2d');var W=canvas.width,H=canvas.height;
   ctx.clearRect(0,0,W,H);
   if(points.length<2){ctx.fillStyle='#55708a';ctx.font='14px sans-serif';
-    ctx.fillText('سجّل مرتين على الأقل حتى يظهر الرسم',10,H/2);return;}
+    ctx.fillText('سجّل مرتين على الأقل ليظهر الرسم البياني',10,H/2);return;}
   var vals=points.map(function(p){return p.v;});
   var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
   if(max===min){max+=1;min-=1;}
@@ -384,14 +384,14 @@ function renderProgress(){
   var bwCanvas=el('canvas','chart');bwCanvas.width=640;bwCanvas.height=220;
   bwCard.appendChild(bwCanvas);
   var r=el('div','setrow');
-  var wIn=el('input');wIn.type='number';wIn.inputMode='decimal';wIn.placeholder='وزنك اليوم (كغ)';
+  var wIn=el('input');wIn.type='number';wIn.inputMode='decimal';wIn.placeholder='وزن جسمك اليوم (كغ)';
   var wBtn=el('button','smallbtn','سجّل');
   wBtn.addEventListener('click',function(){
     var w=parseFloat(wIn.value);if(!w)return;
     state.bodyWeights=state.bodyWeights.filter(function(x){return x.date!==today();});
     state.bodyWeights.push({date:today(),w:w});
     state.bodyWeights.sort(function(a,b){return a.date<b.date?-1:1;});
-    save();renderProgress();toast('انحفظ وزنك ✓');});
+    save();renderProgress();toast('تم حفظ وزن جسمك ✓');});
   r.appendChild(wIn);r.appendChild(wBtn);bwCard.appendChild(r);
   box.appendChild(bwCard);
   drawChart(bwCanvas,state.bodyWeights.map(function(x){return {v:x.w};}),'وزن الجسم كغ');
@@ -402,7 +402,7 @@ function renderProgress(){
     delB.addEventListener('click',function(){
       if(!confirm('حذف تسجيل وزن '+bw.w+' كغ بتاريخ '+bw.date+'؟'))return;
       state.bodyWeights=state.bodyWeights.filter(function(x){return x.date!==bw.date;});
-      save();renderProgress();toast('انحذف التسجيل');});
+      save();renderProgress();toast('تم حذف التسجيل');});
     br.appendChild(delB);box.appendChild(br);});
 
   box.appendChild(el('h3',null,'فترات التنشيف والتضخيم'));
@@ -419,7 +419,7 @@ function renderProgress(){
       if(!confirm('حذف فترة '+(p.type==='cut'?'التنشيف':'التضخيم')+' من '+p.start+'؟'))return;
       state.phases=state.phases.filter(function(x){return x.id!==p.id;});
       if(state.activePhaseId===p.id)state.activePhaseId=state.phases.length?state.phases[state.phases.length-1].id:null;
-      save();renderProgress();toast('انحذفت الفترة');});
+      save();renderProgress();toast('تم حذف الفترة');});
     c.appendChild(delPh);
     box.appendChild(c);});
   var newPhase=el('button','bigbtn','+ فترة جديدة');
@@ -436,7 +436,7 @@ function renderProgress(){
   var trained={};
   state.sessions.forEach(function(s){s.entries.forEach(function(e){trained[e.exId]=true;});});
   var ids=Object.keys(trained);
-  if(!ids.length)box.appendChild(el('div','muted','لسا ما سجلت تمرينات. ابدأ أول تمرين من الرئيسية.'));
+  if(!ids.length)box.appendChild(el('div','muted','لم تسجّل أي جلسة تدريبية بعد. ابدأ جلستك الأولى من الصفحة الرئيسية.'));
   ids.forEach(function(id){
     var c=el('div','card');
     var head=el('div','row');
@@ -456,9 +456,9 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v1.3'));
-  info.appendChild(el('div','muted','بياناتك على جهازك بس، بدون حساب. خذ نسخة احتياطية كل فترة حتى ما تضيع إذا غيّرت تلفونك.'));
-  info.appendChild(el('div','muted','تمرينات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
+  info.appendChild(el('div',null,'Alforsan v1.4'));
+  info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
+  info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
   var exp=el('button','bigbtn','تصدير نسخة احتياطية');
   exp.addEventListener('click',function(){
@@ -477,7 +477,7 @@ function renderSettings(){
         state=Object.assign({customExercises:[],programs:[],activeProgramId:null,
           sessions:[],bodyWeights:[],phases:[],activePhaseId:null},data);
         save();toast('تم الاستيراد ✓');showTab('home');
-      }catch(e){toast('الملف مش صالح');}});});
+      }catch(e){toast('الملف غير صالح');}});});
   box.appendChild(imp);box.appendChild(file);
   var install=el('button','ghostbtn','ثبّت التطبيق على الشاشة الرئيسية');
   install.addEventListener('click',function(){
