@@ -1,4 +1,4 @@
-/* Alforsan v2.1 — offline-first, no login, data on device only */
+/* Alforsan v2.2 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -321,6 +321,9 @@ function renderHome(){
     pc.appendChild(el('div','muted','الهدف: '+phase.cal+' سعرة • '+phase.protein+'غ بروتين'));
     var bw=state.bodyWeights[state.bodyWeights.length-1];
     if(bw)pc.appendChild(el('div','muted','آخر وزن جسم: '+bw.w+' كغ ('+bw.date+')'));
+    var mealBtn=el('button','ghostbtn','خطة التغذية المقترحة');
+    mealBtn.addEventListener('click',function(){showTab('progress');});
+    pc.appendChild(mealBtn);
     box.appendChild(pc);}
   if(isTrainingDay()&&!state.sessions.some(function(x){return x.date===today();})){
     var rb=el('div','card phase');
@@ -749,6 +752,205 @@ function openPhaseForm(existing){
   recalc();
 }
 
+/* ---------- nutrition plan (pure generation between markers for testing) ---------- */
+/* nutrition-plan:start */
+// القيم لكل 100غ تقريبية: [الاسم, سعرة, بروتين, غرامات وحدة البيت, وحدة البيت, خطوة التقريب]
+var FOODS={
+ egg:['بيض مسلوق',143,13,50,'بيضة',25,200], cheese:['جبنة بيضاء',260,17,30,'قطعة',10,150],
+ labneh:['لبنة',140,10,30,'ملعقة كبيرة',10,250], foul:['فول مطبوخ',110,8,180,'كوب',10,450],
+ hummus:['حمص',166,8,15,'ملعقة كبيرة',10,300], yogurt:['لبن زبادي',63,3.5,170,'علبة',10,350],
+ milk:['حليب',61,3.2,240,'كوب',10,450], chicken:['صدر دجاج مطبوخ',165,31,120,'قطعة صدر صغيرة',5,220],
+ tuna:['تونة مصفاة',132,28,100,'علبة صغيرة',5,200], sardine:['سردين',208,25,90,'علبة',5,200],
+ beef:['لحم بقري مطبوخ',250,26,120,'قطعة',5,220], lentils:['عدس مطبوخ',116,9,180,'كوب',10,550],
+ bread:['خبز',275,9,60,'رغيف صغير',15], oats:['شوفان',389,17,80,'كوب جاف',5],
+ rice:['أرز مطبوخ',130,2.7,180,'كوب مطبوخ',5], bulgur:['برغل مطبوخ',83,3.1,180,'كوب مطبوخ',5],
+ potato:['بطاطا مسلوقة أو مشوية',77,2,150,'حبة متوسطة',10], pasta:['معكرونة مطبوخة',158,5.8,180,'كوب مطبوخ',5],
+ dates:['تمر',282,2.5,8,'حبة تمر',8], peanuts:['فول سوداني',567,26,30,'حفنة صغيرة',5,70],
+ banana:['موز',89,1.1,120,'حبة',10], apple:['تفاح',52,0.3,150,'حبة',10],
+ veg:['خضار وسلطة',20,1,150,'صحن سلطة',10], oil:['زيت زيتون',884,0,5,'ملعقة صغيرة',5],
+ tahini:['طحينة',595,17,15,'ملعقة كبيرة',5], olives:['زيتون',115,0.8,15,'ملعقة كبيرة',5]
+};
+// كل وجبة: مصدر بروتين + مصدر طاقة/كربوهيدرات + إضافات، وتُحل الكميات لتصل لهدف الوجبة
+var MEAL_OPTIONS={
+ economy:{
+  breakfast:[
+   {name:'بيض وخبز وخضار ولبن',p:'egg',c:'bread',x:[['veg',150],['oil',5],['yogurt',100]]},
+   {name:'فول وبيض وخبز وطحينة',p:'foul',c:'bread',x:[['veg',150],['tahini',10],['egg',100]]},
+   {name:'جبنة بيضاء وبيض وخبز وخضار',p:'cheese',c:'bread',x:[['veg',150],['olives',15],['egg',100]]}],
+  lunch:[
+   {name:'دجاج وأرز وسلطة',p:'chicken',c:'rice',x:[['veg',150],['oil',5]]},
+   {name:'تونة وبرغل وسلطة',p:'tuna',c:'bulgur',x:[['veg',150],['oil',5]]},
+   {name:'مجدرة عدس وأرز ولبن وسلطة',p:'lentils',c:'rice',x:[['veg',150],['oil',10],['yogurt',170]]}],
+  dinner:[
+   {name:'سردين وخبز وخضار',p:'sardine',c:'bread',x:[['veg',150]]},
+   {name:'بيض وبطاطا وخضار',p:'egg',c:'potato',x:[['veg',150],['oil',5]]},
+   {name:'حمص وبيض وخبز وخضار',p:'hummus',c:'bread',x:[['veg',150],['oil',5],['egg',100]]}],
+  snack:[
+   {name:'حليب وشوفان وتمر',p:'milk',c:'oats',x:[['dates',24]]},
+   {name:'لبن زبادي وشوفان',p:'yogurt',c:'oats',x:[]},
+   {name:'فول سوداني وموز',p:'peanuts',c:'banana',x:[]}]},
+ normal:{
+  breakfast:[
+   {name:'لبنة وبيض وخبز وزيتون وخضار',p:'labneh',c:'bread',x:[['veg',150],['olives',15],['egg',50]]},
+   {name:'بيض وشوفان وحليب',p:'egg',c:'oats',x:[['milk',150],['banana',60]]},
+   {name:'جبنة بيضاء وبيض وخبز وخضار',p:'cheese',c:'bread',x:[['veg',150],['oil',5],['egg',100]]}],
+  lunch:[
+   {name:'لحم وأرز وسلطة',p:'beef',c:'rice',x:[['veg',150],['oil',5]]},
+   {name:'دجاج وبطاطا وسلطة',p:'chicken',c:'potato',x:[['veg',150],['oil',5]]},
+   {name:'تونة ومعكرونة وسلطة',p:'tuna',c:'pasta',x:[['veg',150],['oil',5]]}],
+  dinner:[
+   {name:'تونة وخبز وخضار',p:'tuna',c:'bread',x:[['veg',150],['oil',5]]},
+   {name:'دجاج وبرغل وسلطة',p:'chicken',c:'bulgur',x:[['veg',150]]},
+   {name:'لبنة وبيض وخبز وخضار وزيتون',p:'labneh',c:'bread',x:[['veg',150],['olives',15],['egg',50]]}],
+  snack:[
+   {name:'لبن زبادي وشوفان وتمر',p:'yogurt',c:'oats',x:[['dates',24]]},
+   {name:'حليب وشوفان وموز',p:'milk',c:'oats',x:[['banana',60]]},
+   {name:'فول سوداني وتمر وحليب',p:'peanuts',c:'dates',x:[['milk',150]]}]}
+};
+function mealSlots(phase){
+  var n;
+  if(phase.type==='cut')n=phase.cal<=1750?3:(phase.cal<=2450?4:5);
+  else n=phase.cal<=2550?4:5;
+  if(n===3)return[
+    {id:'breakfast',label:'الفطور',frac:0.30,pfrac:0.27},
+    {id:'lunch',label:'الغداء',frac:0.40,pfrac:0.42},
+    {id:'dinner',label:'العشاء',frac:0.30,pfrac:0.31}];
+  if(n===4)return[
+    {id:'breakfast',label:'الفطور',frac:0.25,pfrac:0.24},
+    {id:'lunch',label:'الغداء',frac:0.35,pfrac:0.38},
+    {id:'snack',label:'وجبة خفيفة',frac:0.10,pfrac:0.06},
+    {id:'dinner',label:'العشاء',frac:0.30,pfrac:0.32}];
+  return[
+    {id:'breakfast',label:'الفطور',frac:0.22,pfrac:0.20},
+    {id:'snack',label:'وجبة خفيفة أولى',frac:0.08,pfrac:0.05},
+    {id:'lunch',label:'الغداء',frac:0.32,pfrac:0.36},
+    {id:'snack2',label:'وجبة خفيفة ثانية',frac:0.10,pfrac:0.07},
+    {id:'dinner',label:'العشاء',frac:0.28,pfrac:0.32}];
+}
+function roundStep(v,step){return Math.max(step,Math.round(v/step)*step);}
+function foodItem(key,grams){
+  var f=FOODS[key];
+  return {key:key,name:f[0],grams:grams,cal:grams*f[1]/100,protein:grams*f[2]/100,
+    home:Math.round((grams/f[3])*4)/4,homeUnit:f[4]};
+}
+function buildMeal(option,calTarget,proTarget){
+  var scale=Math.max(0.6,Math.min(1.5,calTarget/500));
+  var items=[],xCal=0,xPro=0;
+  (option.x||[]).forEach(function(x){
+    var g=roundStep(x[1]*scale,FOODS[x[0]][5]);
+    var it=foodItem(x[0],g);items.push(it);xCal+=it.cal;xPro+=it.protein;});
+  var C=Math.max(80,calTarget-xCal),P=Math.max(3,proTarget-xPro);
+  var pf=FOODS[option.p],cf=FOODS[option.c];
+  var a=pf[1]/100,b=cf[1]/100,c=pf[2]/100,d=cf[2]/100;
+  var det=a*d-b*c,x,y;
+  if(Math.abs(det)<0.0001){x=P/c;y=Math.max(0,(C-a*x)/b);}
+  else{x=(d*C-b*P)/det;y=(a*P-c*C)/det;}
+  if(y<0){y=0;x=C/a;}
+  if(x<20){x=20;y=Math.max(0,(C-a*x)/b);}
+  var minX=option.p==='peanuts'?20:((option.p==='milk'||option.p==='yogurt')?100:50);
+  var minY=(option.c==='dates'||option.c==='banana'||option.c==='apple')?40:30;
+  if(x<minX){x=minX;y=Math.max(0,(C-a*x)/b);}
+  if(y<minY){y=minY;x=Math.max(minX,(C-b*y)/a);}
+  if(pf[6])x=Math.min(pf[6],x);
+  if(y<minY||x>=(pf[6]||650))y=Math.max(minY,(C-a*x)/b);
+  x=Math.min(650,x);y=Math.min(800,y);
+  var pItem=foodItem(option.p,roundStep(x,pf[5]));
+  var all=[pItem];
+  if(y>=10)all.push(foodItem(option.c,roundStep(y,cf[5])));
+  all=all.concat(items);
+  var cal=0,pro=0;
+  all.forEach(function(it){cal+=it.cal;pro+=it.protein;});
+  return {name:option.name,items:all,cal:Math.round(cal),protein:Math.round(pro)};
+}
+function buildMealPlan(phase,budget,choices){
+  choices=choices||{};
+  var slots=mealSlots(phase);
+  var meals=slots.map(function(s){
+    var opts=MEAL_OPTIONS[budget][s.id==='snack2'?'snack':s.id];
+    var defIdx=s.id==='snack2'?1:0;
+    var idx=(((choices[s.id]==null?defIdx:choices[s.id]))%opts.length+opts.length)%opts.length;
+    var meal=buildMeal(opts[idx],phase.cal*s.frac,phase.protein*(s.pfrac||s.frac));
+    meal.slot=s.id;meal.label=s.label;meal.optionIndex=idx;meal.optionCount=opts.length;
+    meal.alternatives=opts.map(function(o){return o.name;});
+    return meal;});
+  var cal=0,pro=0;
+  meals.forEach(function(m){cal+=m.cal;pro+=m.protein;});
+  if(pro<phase.protein*0.92){
+    var deficit=phase.protein-pro;
+    var eggG=Math.min(150,roundStep(deficit/0.13,25));
+    var dinner=meals[meals.length-1];
+    var eggItem=null;
+    dinner.items.forEach(function(it){if(it.key==='egg')eggItem=it;});
+    if(eggItem){eggItem.grams+=eggG;var upd=foodItem('egg',eggItem.grams);
+      eggItem.cal=upd.cal;eggItem.protein=upd.protein;eggItem.home=upd.home;}
+    else dinner.items.push(foodItem('egg',eggG));
+    var addCal=eggG*FOODS.egg[1]/100;
+    var carbItems=[];
+    meals.forEach(function(m){m.items.forEach(function(it){
+      if(['bread','rice','bulgur','potato','pasta','oats'].indexOf(it.key)>-1)carbItems.push(it);});});
+    carbItems.sort(function(x,y){return y.cal-x.cal;});
+    carbItems.forEach(function(it){
+      if(addCal<=0||it.grams<=15)return;
+      var cutG=Math.min(it.grams-15,addCal/(FOODS[it.key][1]/100));
+      it.grams=Math.max(15,Math.round((it.grams-cutG)/5)*5);
+      var cu=foodItem(it.key,it.grams);
+      addCal-=(it.cal-cu.cal);
+      it.cal=cu.cal;it.protein=cu.protein;it.home=cu.home;});
+    cal=0;pro=0;
+    meals.forEach(function(m){m.cal=0;m.protein=0;
+      m.items.forEach(function(it){m.cal+=it.cal;m.protein+=it.protein;});
+      m.cal=Math.round(m.cal);m.protein=Math.round(m.protein);
+      cal+=m.cal;pro+=m.protein;});
+  }
+  return {meals:meals,cal:cal,protein:pro,mealCount:meals.length};
+}
+/* nutrition-plan:end */
+function activePhase(){return state.phases.filter(function(p){return p.id===state.activePhaseId;})[0]||null;}
+function fmtHome(n){return (Math.round(n*100)/100).toString().replace(/\.?0+$/,'');}
+function renderNutrition(box){
+  box.appendChild(el('h3',null,'خطة التغذية المقترحة'));
+  var phase=activePhase();
+  if(!phase){
+    box.appendChild(el('div','muted','أنشئ فترة تنشيف أو تضخيم أولاً، وستظهر هنا وجبات مقترحة تناسب هدف السعرات والبروتين.'));
+    return;
+  }
+  if(!phase.mealPlan)phase.mealPlan={budget:'economy',choices:{}};
+  if(!phase.mealPlan.choices)phase.mealPlan.choices={};
+  var budget=phase.mealPlan.budget==='normal'?'normal':'economy';
+  var plan=buildMealPlan(phase,budget,phase.mealPlan.choices);
+  var head=el('div','card phase');
+  head.appendChild(el('div','extitle','وجبات اليوم — '+(phase.type==='cut'?'تنشيف':'تضخيم')));
+  head.appendChild(el('div','muted','عدد الوجبات '+plan.mealCount+'، اختير تلقائياً حسب نوع الفترة وهدف السعرات: '+
+    (phase.type==='cut'?'وجبات أقل وأكثر إشباعاً وبروتيناً في التنشيف.':'وجبات ووجبات خفيفة أكثر في التضخيم لتسهيل الوصول للسعرات.')));
+  var segWrap=el('div','seg');
+  [{id:'economy',label:'خطة اقتصادية'},{id:'normal',label:'خطة عادية'}].forEach(function(o){
+    var b=el('button','segbtn'+(budget===o.id?' on':''),o.label);b.type='button';
+    b.addEventListener('click',function(){
+      phase.mealPlan.budget=o.id;save();renderProgress();
+      toast(o.id==='economy'?'تم اختيار الخطة الاقتصادية':'تم اختيار الخطة العادية');});
+    segWrap.appendChild(b);});
+  head.appendChild(segWrap);
+  head.appendChild(el('div','calcbox','مجموع الخطة: نحو '+plan.cal+' سعرة و'+plan.protein+' غرام بروتين، مقابل هدفك '+
+    phase.cal+' سعرة و'+phase.protein+' غرام بروتين.'));
+  head.appendChild(el('div','muted','القيم الغذائية والكميات تقديرية وتقريبية، وليست استشارة طبية. عدّل الكميات حسب جوعك وتوفر الطعام، وراجع مختصاً عند وجود حالة صحية.'));
+  box.appendChild(head);
+  plan.meals.forEach(function(meal){
+    var c=el('div','card');
+    var row=el('div','row');
+    row.appendChild(el('div','extitle',meal.label+': '+meal.name));
+    row.appendChild(el('div','prbadge',meal.cal+' سعرة • '+meal.protein+'غ بروتين'));
+    c.appendChild(row);
+    meal.items.forEach(function(it){
+      c.appendChild(el('div','mealitem',it.name+': '+it.grams+'غ (≈ '+fmtHome(it.home)+' '+it.homeUnit+')'));});
+    c.appendChild(el('div','muted','البديل '+(meal.optionIndex+1)+' من '+meal.optionCount+': '+meal.alternatives.join('، ')));
+    var swap=el('button','ghostbtn','تبديل البديل');
+    swap.addEventListener('click',function(){
+      phase.mealPlan.choices[meal.slot]=(meal.optionIndex+1)%meal.optionCount;
+      save();renderProgress();toast('تم تبديل بديل '+meal.label);});
+    c.appendChild(swap);
+    box.appendChild(c);});
+}
+
 function renderProgress(){
   var box=$('tab-progress');box.innerHTML='';
   box.appendChild(el('h3',null,'إحصائياتك الأسبوعية'));
@@ -818,6 +1020,7 @@ function renderProgress(){
   var newPhase=el('button','bigbtn','+ فترة جديدة');
   newPhase.addEventListener('click',function(){openPhaseForm(null);});
   box.appendChild(newPhase);
+  renderNutrition(box);
 
   box.appendChild(el('h3',null,'تقدم التمارين وأرقامك القياسية'));
   var trained={};
@@ -847,7 +1050,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v2.1'));
+  info.appendChild(el('div',null,'Alforsan v2.2'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
