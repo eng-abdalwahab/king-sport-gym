@@ -1,4 +1,4 @@
-/* Alforsan v1.5 — offline-first, no login, data on device only */
+/* Alforsan v1.6 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -383,7 +383,7 @@ function renderProgress(){
   var bwCard=el('div','card');
   var bwCanvas=el('canvas','chart');bwCanvas.width=640;bwCanvas.height=220;
   bwCard.appendChild(bwCanvas);
-  var r=el('div','setrow');
+  var r=el('div','setrow bwrow');
   var wIn=el('input');wIn.type='number';wIn.inputMode='decimal';wIn.placeholder='وزن جسمك اليوم (كغ)';
   var wBtn=el('button','smallbtn','سجّل');
   wBtn.addEventListener('click',function(){
@@ -456,7 +456,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v1.5'));
+  info.appendChild(el('div',null,'Alforsan v1.6'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);

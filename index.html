@@ -12,14 +12,15 @@
 <style>
 :root{color-scheme:light;--bg:#eef3f8;--surface:#ffffff;--surface2:#e6eef6;--border:#d5e1ee;--border2:#b7cbdf;--text:#16324a;--muted:#55708a;--accent:#2470b3;--accent-dark:#174e7e;--on-accent:#ffffff;--danger:#c0392b;--radius:16px}
 *{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:84px}
-header{padding:18px 16px 6px;max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header{width:100%;padding:18px 16px 6px;max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
 header img{width:48px;height:48px;border-radius:12px}
 .logo{font-size:26px;font-weight:800;letter-spacing:.5px;color:var(--accent-dark)}
 .tag{color:var(--muted);font-size:14px}
-main{padding:10px 16px;max-width:640px;margin:0 auto}
+main{width:100%;padding:10px 16px;max-width:640px;margin:0 auto}
 h3{margin:20px 0 10px;font-size:18px;color:var(--accent-dark)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(23,78,126,.06)}
+.card{min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(23,78,126,.06)}
 .card.phase{border-color:var(--accent);background:#f2f7fc}
 .hero{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;text-align:center;padding:22px 14px}
 .hero .muted{color:#bcd4ea}
@@ -27,7 +28,9 @@ h3{margin:20px 0 10px;font-size:18px;color:var(--accent-dark)}
 .herotitle{font-size:24px;font-weight:800;margin-bottom:8px}
 .extitle{font-weight:700;font-size:16px}
 .muted{color:var(--muted);font-size:14px;margin:4px 0}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.row>*{min-width:0}
+.extitle{overflow-wrap:anywhere}
 .bigbtn{display:block;width:100%;min-height:52px;margin:10px 0;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:800;cursor:pointer}
 .hero .bigbtn{background:#ffffff;color:var(--accent-dark)}
 .bigbtn:active,.ghostbtn:active,.smallbtn:active,.listbtn:active{transform:scale(.98)}
@@ -35,27 +38,31 @@ button{transition:transform .12s ease,background .15s ease}
 @keyframes prpop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 #toast.pr{animation:prpop .5s ease;font-size:17px}
 .ghostbtn{display:block;width:100%;min-height:48px;margin:8px 0;border:1px solid var(--border2);border-radius:14px;background:var(--surface);color:var(--accent-dark);font-size:16px;cursor:pointer}
-.smallbtn{min-height:44px;padding:6px 14px;border:1px solid var(--border2);border-radius:10px;background:var(--surface2);color:var(--accent-dark);font-size:14px;cursor:pointer}
+.smallbtn{max-width:100%;min-height:44px;padding:6px 14px;white-space:normal;border:1px solid var(--border2);border-radius:10px;background:var(--surface2);color:var(--accent-dark);font-size:14px;cursor:pointer}
 .smallbtn.danger{color:var(--danger)}
-.prbadge{background:var(--accent);color:var(--on-accent);font-weight:800;border-radius:999px;padding:3px 12px;font-size:13px}
-.setrow{display:flex;align-items:center;gap:8px;margin:8px 0}
-.setrow input{flex:1;min-height:48px;border-radius:10px;border:1px solid var(--border2);background:#f7fafd;color:var(--text);font-size:17px;text-align:center;padding:6px}
+.prbadge{flex:none;white-space:nowrap;background:var(--accent);color:var(--on-accent);font-weight:800;border-radius:999px;padding:3px 12px;font-size:13px}
+.setrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:6px;margin:8px 0;min-width:0}
+.setrow.bwrow{grid-template-columns:minmax(0,1fr) auto}
+.setrow>span{white-space:nowrap}
+.setrow .smallbtn{min-height:48px;padding:6px 10px;white-space:nowrap}
+.setrow input{width:100%;min-width:0;min-height:48px;border-radius:10px;border:1px solid var(--border2);background:#f7fafd;color:var(--text);font-size:17px;text-align:center;padding:6px 4px}
 input,select,textarea{color:var(--text);-webkit-text-fill-color:var(--text);background:#ffffff;font-family:inherit}
 input::placeholder,textarea::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1}
-.search{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:16px;padding:8px 14px;margin:8px 0}
+.search{width:100%;min-width:0;min-height:50px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:16px;padding:8px 14px;margin:8px 0}
 .chart{width:100%;height:auto}
-nav{position:fixed;bottom:0;right:0;left:0;background:#ffffff;border-top:1px solid var(--border);display:flex;z-index:10;box-shadow:0 -1px 6px rgba(23,78,126,.07)}
-.tabbtn{flex:1;min-height:64px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.tabbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav{position:fixed;bottom:0;right:0;left:0;width:100%;max-width:100vw;background:#ffffff;border-top:1px solid var(--border);display:flex;z-index:10;box-shadow:0 -1px 6px rgba(23,78,126,.07)}
+.tabbtn{flex:1 1 0;min-width:0;padding:4px 2px;min-height:64px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabbtn svg{flex:none;width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbtn.on{color:var(--accent);font-weight:700}
-#sheet{position:fixed;inset:auto 0 0 0;max-height:82vh;overflow:auto;background:var(--surface);border-top:2px solid var(--accent);border-radius:20px 20px 0 0;padding:16px;transform:translateY(105%);transition:transform .25s;z-index:20;box-shadow:0 -4px 24px rgba(23,78,126,.18)}
+#sheet{position:fixed;inset:auto 0 0 0;width:100%;max-width:640px;margin:0 auto;max-height:82vh;overflow:auto;background:var(--surface);border-top:2px solid var(--accent);border-radius:20px 20px 0 0;padding:16px;transform:translateY(105%);transition:transform .25s;z-index:20;box-shadow:0 -4px 24px rgba(23,78,126,.18)}
 #sheet.open{transform:none}
 .sheetlist{margin:8px 0}
-.listbtn{display:block;width:100%;min-height:48px;text-align:right;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;margin:6px 0;padding:8px 12px;cursor:pointer}
+.listbtn{display:block;width:100%;min-width:0;overflow-wrap:anywhere;min-height:48px;text-align:right;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;margin:6px 0;padding:8px 12px;cursor:pointer}
 #toast{position:fixed;bottom:78px;right:24px;left:24px;background:var(--accent-dark);color:#fff;font-weight:700;text-align:center;border-radius:12px;padding:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 #toast.show{opacity:1}
 footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:380px){main{padding:10px}.card{padding:12px}.setrow{gap:5px}.setrow>span{font-size:14px}.setrow .smallbtn{padding:6px 8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -73,7 +80,7 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
   <section id="tab-exercises" hidden></section>
   <section id="tab-progress" hidden></section>
   <section id="tab-settings" hidden></section>
-  <footer>Alforsan <span>v1.5</span> — بياناتك على جهازك فقط</footer>
+  <footer>Alforsan <span>v1.6</span> — بياناتك على جهازك فقط</footer>
 </main>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" aria-live="polite"></div>
