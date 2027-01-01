@@ -63,6 +63,20 @@ nav{position:fixed;bottom:0;right:0;left:0;width:100%;max-width:100vw;background
 footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:380px){main{padding:10px}.card{padding:12px}.setrow{gap:5px}.setrow>span{font-size:14px}.setrow .smallbtn{padding:6px 8px}}
+
+.field{margin:12px 0}.field>label{display:block;font-weight:700;color:var(--accent-dark);margin-bottom:6px}
+.field input{width:100%;min-width:0;min-height:50px;border-radius:12px;border:1px solid var(--border2);background:#f7fafd;color:var(--text);font-size:17px;padding:8px 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.segbtn{min-height:52px;border:1px solid var(--border2);border-radius:12px;background:var(--surface2);color:var(--accent-dark);font-size:16px;font-weight:700;cursor:pointer;padding:8px}
+.segbtn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.actgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actbtn{min-height:64px;text-align:right;border:1px solid var(--border2);border-radius:12px;background:var(--surface2);color:var(--text);cursor:pointer;padding:10px}
+.actbtn b{display:block;color:var(--accent-dark);font-size:15px}.actbtn span{display:block;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.5}
+.actbtn.on{background:#dcebf7;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calcbox{background:#f2f7fc;border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0;color:var(--text);line-height:1.9;font-size:14px}
+.calcbox b{color:var(--accent-dark)}
+@media (max-width:380px){.actgrid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -80,7 +94,7 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
   <section id="tab-exercises" hidden></section>
   <section id="tab-progress" hidden></section>
   <section id="tab-settings" hidden></section>
-  <footer>Alforsan <span>v1.8</span> — بياناتك على جهازك فقط</footer>
+  <footer>Alforsan <span>v1.9</span> — بياناتك على جهازك فقط</footer>
 </main>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" aria-live="polite"></div>

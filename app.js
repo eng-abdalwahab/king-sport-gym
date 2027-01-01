@@ -1,4 +1,4 @@
-/* Alforsan v1.8 — offline-first, no login, data on device only */
+/* Alforsan v1.9 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -377,6 +377,150 @@ function drawChart(canvas,points,label){
   ctx.fillStyle='#16324a';ctx.font='13px sans-serif';
   ctx.fillText(label+' — أعلى '+max+' ، آخر '+vals[vals.length-1],pad,18);
 }
+
+/* ---------- phase form + calorie calculation ---------- */
+var ACTIVITIES=[
+ {id:'light',label:'خفيف',factor:1.375,desc:'تمرين خفيف من يوم إلى 3 أيام أسبوعياً'},
+ {id:'moderate',label:'متوسط',factor:1.55,desc:'تمرين متوسط من 3 إلى 5 أيام أسبوعياً'},
+ {id:'high',label:'عالٍ',factor:1.725,desc:'تمرين قوي من 6 إلى 7 أيام أسبوعياً'},
+ {id:'athlete',label:'رياضي جداً',factor:1.9,desc:'تمرين مرتين يومياً أو عمل بدني شاق'}
+];
+function calcPhaseTargets(o){
+  var bmr=10*o.weight+6.25*o.height-5*o.age+(o.sex==='female'?-161:5);
+  var act=ACTIVITIES.filter(function(a){return a.id===o.activity;})[0]||ACTIVITIES[1];
+  var tdee=bmr*act.factor;
+  var adj=o.type==='cut'?-500:300;
+  var minCal=o.sex==='female'?1200:1500;
+  var cal=Math.max(minCal,Math.round((tdee+adj)/10)*10);
+  var protein=Math.round(o.weight*(o.type==='cut'?2:1.8));
+  return {bmr:Math.round(bmr),tdee:Math.round(tdee),cal:cal,protein:protein,adj:adj,minCal:minCal};
+}
+function openPhaseForm(existing){
+  var sheet=openSheet();sheet.innerHTML='';
+  var calc=(existing&&existing.calc)||{};
+  var lastBw=state.bodyWeights[state.bodyWeights.length-1];
+  var vals={
+    type:existing?existing.type:'cut',
+    sex:calc.sex||'male',
+    age:calc.age||'',
+    height:calc.height||'',
+    weight:calc.weight||(lastBw?lastBw.w:''),
+    activity:calc.activity||'moderate'
+  };
+  var manualCal=false,manualProtein=false;
+  sheet.appendChild(el('h3',null,existing?'تعديل الفترة':'فترة جديدة'));
+  sheet.appendChild(el('div','muted','اختر نوع الفترة وأدخل بياناتك، وسيُحسب هدف السعرات والبروتين تلقائياً. يمكنك تعديل الهدفين قبل الحفظ.'));
+
+  function field(labelText,node){
+    var f=el('div','field');f.appendChild(el('label',null,labelText));f.appendChild(node);sheet.appendChild(f);return f;
+  }
+  function seg(options,get,set){
+    var wrap=el('div','seg');
+    options.forEach(function(o){
+      var b=el('button','segbtn'+(get()===o.id?' on':''),o.label);b.type='button';
+      b.addEventListener('click',function(){set(o.id);
+        wrap.querySelectorAll('.segbtn').forEach(function(x){x.classList.remove('on');});
+        b.classList.add('on');recalc();});
+      wrap.appendChild(b);});
+    return wrap;
+  }
+  function numInput(value,placeholder){
+    var i=el('input');i.type='number';i.inputMode='decimal';i.min='0';i.value=value;i.placeholder=placeholder;return i;
+  }
+
+  field('نوع الفترة',seg([{id:'cut',label:'تنشيف'},{id:'bulk',label:'تضخيم'}],
+    function(){return vals.type;},function(v){vals.type=v;}));
+  field('الجنس',seg([{id:'male',label:'ذكر'},{id:'female',label:'أنثى'}],
+    function(){return vals.sex;},function(v){vals.sex=v;}));
+
+  var ageIn=numInput(vals.age,'مثال: 25');
+  var heightIn=numInput(vals.height,'مثال: 175');
+  var weightIn=numInput(vals.weight,'مثال: 70');
+  var g1=el('div','grid2');
+  var fAge=el('div','field');fAge.appendChild(el('label',null,'العمر (سنة)'));fAge.appendChild(ageIn);
+  var fHeight=el('div','field');fHeight.appendChild(el('label',null,'الطول (سم)'));fHeight.appendChild(heightIn);
+  g1.appendChild(fAge);g1.appendChild(fHeight);sheet.appendChild(g1);
+  field('وزن الجسم الحالي (كغ)',weightIn);
+
+  var actWrap=el('div','actgrid');
+  ACTIVITIES.forEach(function(a){
+    var b=el('button','actbtn'+(vals.activity===a.id?' on':''));b.type='button';
+    b.appendChild(el('b',null,a.label));b.appendChild(el('span',null,a.desc));
+    b.addEventListener('click',function(){vals.activity=a.id;
+      actWrap.querySelectorAll('.actbtn').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');recalc();});
+    actWrap.appendChild(b);});
+  field('مستوى النشاط',actWrap);
+
+  var calcBox=el('div','calcbox');sheet.appendChild(calcBox);
+  var calIn=numInput(existing?existing.cal:'','سعرة');
+  var proteinIn=numInput(existing?existing.protein:'','غرام');
+  var g2=el('div','grid2');
+  var fCal=el('div','field');fCal.appendChild(el('label',null,'هدف السعرات اليومي'));fCal.appendChild(calIn);
+  var fPro=el('div','field');fPro.appendChild(el('label',null,'هدف البروتين (غرام)'));fPro.appendChild(proteinIn);
+  g2.appendChild(fCal);g2.appendChild(fPro);sheet.appendChild(g2);
+  calIn.addEventListener('input',function(){manualCal=true;});
+  proteinIn.addEventListener('input',function(){manualProtein=true;});
+
+  function readVals(){
+    vals.age=parseFloat(ageIn.value)||0;
+    vals.height=parseFloat(heightIn.value)||0;
+    vals.weight=parseFloat(weightIn.value)||0;
+    return vals;
+  }
+  function validCalc(v){return v.age>=10&&v.age<=100&&v.height>=100&&v.height<=250&&v.weight>=30&&v.weight<=300;}
+  function recalc(force){
+    var v=readVals();
+    if(!validCalc(v)){
+      calcBox.textContent='أدخل العمر والطول والوزن ليظهر الحساب التلقائي هنا.';
+      return null;
+    }
+    var r=calcPhaseTargets(v);
+    if(force||!manualCal)calIn.value=r.cal;
+    if(force||!manualProtein)proteinIn.value=r.protein;
+    calcBox.innerHTML='';
+    calcBox.appendChild(el('div',null,'كيف حُسب الهدف؟'));
+    var lines=[
+      'معدل الحرق الأساسي: نحو '+r.bmr+' سعرة يومياً.',
+      'احتياجك اليومي مع النشاط: نحو '+r.tdee+' سعرة.',
+      v.type==='cut'?'للتنشيف: الاحتياج ناقص نحو 500 سعرة.':'للتضخيم: الاحتياج زائد نحو 300 سعرة.',
+      'الهدف المحسوب: '+r.cal+' سعرة و'+r.protein+' غرام بروتين يومياً.'
+    ];
+    lines.forEach(function(t){calcBox.appendChild(el('div',null,t));});
+    return r;
+  }
+  [ageIn,heightIn,weightIn].forEach(function(i){i.addEventListener('input',function(){recalc();});});
+  var recalcBtn=el('button','ghostbtn','إعادة حساب الهدفين تلقائياً');
+  recalcBtn.addEventListener('click',function(){manualCal=false;manualProtein=false;
+    if(recalc(true))toast('تمت إعادة الحساب');else toast('أدخل العمر والطول والوزن أولاً');});
+  sheet.appendChild(recalcBtn);
+
+  var saveBtn=el('button','bigbtn',existing?'حفظ تعديل الفترة':'بدء الفترة');
+  saveBtn.addEventListener('click',function(){
+    var v=readVals();
+    if(!validCalc(v)){toast('تحقق من العمر والطول والوزن');return;}
+    var r=calcPhaseTargets(v);
+    var cal=parseInt(calIn.value)||0;
+    var protein=parseInt(proteinIn.value)||0;
+    if(cal<r.minCal||cal>10000){toast('هدف السعرات يجب ألا يقل عن '+r.minCal);return;}
+    if(protein<30||protein>500){toast('تحقق من هدف البروتين');return;}
+    var data={type:v.type,cal:cal,protein:protein,
+      calc:{sex:v.sex,age:v.age,height:v.height,weight:v.weight,activity:v.activity,bmr:r.bmr,tdee:r.tdee}};
+    if(existing){Object.assign(existing,data);}
+    else{
+      var p=Object.assign({id:'ph'+Date.now(),start:today()},data);
+      state.phases.push(p);state.activePhaseId=p.id;
+    }
+    save();
+    popNav(function(){renderProgress();toast(existing?'تم حفظ تعديل الفترة ✓':'بدأت الفترة ✓');});
+  });
+  sheet.appendChild(saveBtn);
+  var close=el('button','ghostbtn','إلغاء');
+  close.addEventListener('click',function(){popNav();});
+  sheet.appendChild(close);
+  recalc();
+}
+
 function renderProgress(){
   var box=$('tab-progress');box.innerHTML='';
   box.appendChild(el('h3',null,'وزن الجسم'));
@@ -414,6 +558,9 @@ function renderProgress(){
       var act=el('button','smallbtn','تفعيل');
       act.addEventListener('click',function(){state.activePhaseId=p.id;save();renderProgress();});
       c.appendChild(act);}
+    var editPh=el('button','smallbtn','تعديل الفترة');
+    editPh.addEventListener('click',function(){openPhaseForm(p);});
+    c.appendChild(editPh);
     var delPh=el('button','smallbtn danger','حذف الفترة');
     delPh.addEventListener('click',function(){
       if(!confirm('حذف فترة '+(p.type==='cut'?'التنشيف':'التضخيم')+' من '+p.start+'؟'))return;
@@ -423,13 +570,7 @@ function renderProgress(){
     c.appendChild(delPh);
     box.appendChild(c);});
   var newPhase=el('button','bigbtn','+ فترة جديدة');
-  newPhase.addEventListener('click',function(){
-    var type=confirm('فترة تنشيف؟ (إلغاء = تضخيم)')?'cut':'bulk';
-    var cal=parseInt(prompt('هدف السعرات اليومي:','2500'))||0;
-    var protein=parseInt(prompt('هدف البروتين اليومي (غرام):','180'))||0;
-    var p={id:'ph'+Date.now(),type:type,start:today(),cal:cal,protein:protein};
-    state.phases.push(p);state.activePhaseId=p.id;save();renderProgress();
-    toast('بدأت الفترة ✓');});
+  newPhase.addEventListener('click',function(){openPhaseForm(null);});
   box.appendChild(newPhase);
 
   box.appendChild(el('h3',null,'تقدم التمارين وأرقامك القياسية'));
@@ -456,7 +597,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v1.8'));
+  info.appendChild(el('div',null,'Alforsan v1.9'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
