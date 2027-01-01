@@ -1,4 +1,4 @@
-/* Alforsan v2.3 — offline-first, no login, data on device only */
+/* Alforsan v2.4 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -63,6 +63,35 @@ function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){t
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2600);}
+/* ---------- install button: hide forever once installed ---------- */
+var INSTALL_KEY='alfursan-installed';
+var appInstalled=false;
+try{ appInstalled=localStorage.getItem(INSTALL_KEY)==='1'; }catch(e){}
+function isStandaloneApp(){
+  try{ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true; }
+  catch(e){ return window.navigator.standalone===true; }
+}
+function markAppInstalled(){
+  appInstalled=true;
+  try{ localStorage.setItem(INSTALL_KEY,'1'); }catch(e){}
+  window.deferredInstall=null;
+  var b=document.getElementById('install-btn');
+  if(b&&b.parentNode)b.parentNode.removeChild(b);
+}
+function installButtonVisible(){ return !appInstalled && !isStandaloneApp(); }
+function checkInstalledRelatedApps(){
+  if(appInstalled || !('getInstalledRelatedApps' in navigator))return;
+  navigator.getInstalledRelatedApps().then(function(apps){
+    if(apps&&apps.length)markAppInstalled();
+  }).catch(function(){});
+}
+if(isStandaloneApp())markAppInstalled();
+try{
+  var displayModeQuery=window.matchMedia('(display-mode: standalone)');
+  if(displayModeQuery.addEventListener)displayModeQuery.addEventListener('change',function(e){
+    if(e.matches)markAppInstalled();
+  });
+}catch(e){}
 function allExercises(){return EX.concat(state.customExercises);}
 function exName(id){var e=allExercises().filter(function(x){return x.id===id;})[0];return e?e.ar+' • '+e.en:id;}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -1060,7 +1089,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v2.3'));
+  info.appendChild(el('div',null,'Alforsan v2.4'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
@@ -1139,12 +1168,30 @@ setInterval(checkReminder,60000);
   else permNote+=' هذا المتصفح لا يدعم الإشعارات، وسيعمل التنبيه داخل التطبيق فقط.';
   remCard.appendChild(el('div','muted',permNote));
   box.appendChild(remCard);
-  var install=el('button','ghostbtn','ثبّت التطبيق على الشاشة الرئيسية');
-  install.addEventListener('click',function(){
-    if(window.deferredInstall){window.deferredInstall.prompt();}
-    else toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»');});
-  box.appendChild(install);
+  if(installButtonVisible()){
+    var install=el('button','ghostbtn','ثبّت التطبيق على الشاشة الرئيسية');
+    install.id='install-btn';
+    install.addEventListener('click',function(){
+      if(window.deferredInstall){
+        var promptEvent=window.deferredInstall;
+        promptEvent.prompt();
+        if(promptEvent.userChoice)promptEvent.userChoice.then(function(choice){
+          if(choice&&choice.outcome==='accepted')markAppInstalled();
+          else window.deferredInstall=null;
+        }).catch(function(){});
+      }
+      else toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»');});
+    box.appendChild(install);
+  }
 }
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.deferredInstall=e;});
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  window.deferredInstall=installButtonVisible()?e:null;
+});
+window.addEventListener('appinstalled',function(){
+  markAppInstalled();
+  toast('تم تثبيت التطبيق على جهازك ✓');
+});
+checkInstalledRelatedApps();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 showTab('home');
