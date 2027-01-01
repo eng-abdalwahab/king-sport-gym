@@ -77,6 +77,15 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
 .calcbox{background:#f2f7fc;border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0;color:var(--text);line-height:1.9;font-size:14px}
 .calcbox b{color:var(--accent-dark)}
 @media (max-width:380px){.actgrid{grid-template-columns:1fr}}
+
+#restbar{position:fixed;bottom:72px;right:12px;left:12px;max-width:616px;margin:0 auto;background:var(--accent-dark);color:#fff;border-radius:14px;padding:10px 14px;z-index:25;box-shadow:0 4px 18px rgba(23,78,126,.35)}
+#restbar .row{flex-wrap:nowrap}
+#resttime{font-size:26px;font-weight:800;min-width:64px;text-align:center}
+#restbar .smallbtn{background:transparent;border-color:#7fa8c9;color:#fff;min-height:44px}
+.resttrack{height:6px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:8px;overflow:hidden}
+#restfill{height:100%;background:#fff;width:0;transition:width 1s linear}
+.guidetext{line-height:1.9;font-size:15px}
+textarea.search{height:auto;min-height:96px;resize:vertical}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -94,9 +103,10 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
   <section id="tab-exercises" hidden></section>
   <section id="tab-progress" hidden></section>
   <section id="tab-settings" hidden></section>
-  <footer>Alforsan <span>v1.9</span> — بياناتك على جهازك فقط</footer>
+  <footer>Alforsan <span>v2.1</span> — بياناتك على جهازك فقط</footer>
 </main>
 <div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="restbar" hidden><div class="row"><span>راحة</span><span id="resttime">0:00</span><button class="smallbtn" id="restplus">+30 ثانية</button><button class="smallbtn" id="restskip">تخطي</button></div><div class="resttrack"><div id="restfill"></div></div></div>
 <div id="toast" aria-live="polite"></div>
 <nav>
   <button class="tabbtn on" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>الرئيسية</button>

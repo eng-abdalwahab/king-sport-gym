@@ -1,4 +1,4 @@
-/* Alforsan v1.9 — offline-first, no login, data on device only */
+/* Alforsan v2.1 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -25,6 +25,7 @@ var EX = [
  ['كيبل كرانش','Cable Crunch','بطن'],['روسيان تويست','Russian Twist','بطن'],['عجلة البطن','Ab Wheel','بطن'],
  ['سمانة واقف','Standing Calf Raise','سمانة'],['سمانة جالس','Seated Calf Raise','سمانة'],['سمانة ليج برس','Leg Press Calf Raise','سمانة']
 ].map(function(e,i){return {id:'ex'+i, ar:e[0], en:e[1], muscle:e[2]};});
+var GUIDES={"Bench Press": {"target": "الصدر والترايسبس والكتف الأمامي", "steps": "استلقِ وثبّت قدميك، امسك البار بعرض أوسع قليلاً من الكتفين، أنزله بتحكم إلى منتصف الصدر ثم ادفع للأعلى حتى استقامة الذراعين تقريباً.", "mistakes": "رفع الورك عن المقعد، إنزال البار بسرعة، وفتح المرفقين بزاوية قائمة."}, "Incline Bench Press": {"target": "الصدر العلوي", "steps": "اضبط المقعد على ميل 30 درجة، أنزل البار إلى أعلى الصدر وادفع للأعلى بخط مستقيم.", "mistakes": "ميل مفرط يحوّل التمرين للكتف، وارتداد البار عن الصدر."}, "Dumbbell Bench Press": {"target": "الصدر", "steps": "ابدأ بالدمبلين فوق الصدر، أنزلهما بجانب الصدر حتى شدّ خفيف ثم ادفع واجمعهما في الأعلى.", "mistakes": "تصادم الدمبلين في الأعلى، ونزول أعمق من راحة الكتف."}, "Incline Dumbbell Press": {"target": "الصدر العلوي", "steps": "على مقعد مائل 30 درجة ادفع الدمبلين من جانب الصدر العلوي للأعلى مع ثبات المعصم.", "mistakes": "دفع الدمبلين للأمام بدل الأعلى، وتقويس الظهر بشدة."}, "Dumbbell Fly": {"target": "الصدر", "steps": "بذراعين شبه مستقيمتين افتح الدمبلين جانبياً حتى شدّ الصدر ثم اجمعهما فوق الصدر كأنك تحتضن شجرة.", "mistakes": "ثني المرفقين كثيراً فيتحول لدفع، والنزول المفرط."}, "Cable Fly": {"target": "الصدر", "steps": "قف بين البكرتين واجمع المقبضين أمام الصدر بحركة قوسية مع ثني خفيف ثابت بالمرفق.", "mistakes": "استخدام وزن ثقيل يجرّ الجسم، وتقديم كتف على الآخر."}, "Chest Dips": {"target": "الصدر السفلي والترايسبس", "steps": "على المتوازي مِل بجذعك للأمام قليلاً، انزل حتى توازي العضد مع الأرض ثم ادفع للأعلى.", "mistakes": "النزول العميق المؤلم للكتف، والتأرجح."}, "Push-Up": {"target": "الصدر والترايسبس", "steps": "جسم مستقيم من الرأس للكعب، انزل حتى يقترب الصدر من الأرض ثم ادفع.", "mistakes": "هبوط الورك أو رفعه، ونصف مدى حركة."}, "Pec Deck": {"target": "الصدر", "steps": "اجلس وظهرك مسنود، اجمع الذراعين أمام الصدر واضغط ثانية ثم عد ببطء.", "mistakes": "فتح الذراعين خلف مستوى الجسم، وسرعة بلا تحكم."}, "Decline Bench Press": {"target": "الصدر السفلي", "steps": "على مقعد منحدر أنزل البار إلى أسفل الصدر وادفع للأعلى، وثبّت ساقيك جيداً.", "mistakes": "فكّ تثبيت الساقين، وإنزال البار نحو الرقبة."}, "Deadlift": {"target": "الظهر والسلسلة الخلفية", "steps": "البار فوق منتصف القدم، ظهر مستقيم وصدر مرفوع، ادفع الأرض بقدميك ومدّ الورك والركب معاً حتى الوقوف.", "mistakes": "تقويس أسفل الظهر، وبعد البار عن الساقين."}, "Lat Pulldown": {"target": "الظهر العريض", "steps": "امسك البار واسعاً واسحبه إلى أعلى الصدر مع ضم لوحي الكتف، ثم عد ببطء.", "mistakes": "السحب خلف الرقبة، والميلان المفرط للخلف."}, "Barbell Row": {"target": "منتصف الظهر", "steps": "مِل بالجذع 45 درجة بظهر مستقيم، اسحب البار إلى أسفل البطن واضغط لوحي الكتف.", "mistakes": "استقامة الجذع أثناء السحب، واستخدام دفع الورك."}, "Dumbbell Row": {"target": "الظهر", "steps": "اسند ركبة ويداً على مقعد، اسحب الدمبل إلى جانب الورك مع ثبات الجذع.", "mistakes": "تدوير الجذع لرفع الوزن، والسحب نحو الصدر."}, "Seated Cable Row": {"target": "منتصف الظهر", "steps": "اجلس مستقيماً واسحب المقبض إلى البطن وضم لوحي الكتف، ثم مدّ ذراعيك ببطء.", "mistakes": "التأرجح بالجذع، وتقويس الظهر عند العودة."}, "Pull-Up": {"target": "الظهر العريض والبايسبس", "steps": "تعلّق بقبضة واسعة واسحب حتى يتجاوز ذقنك البار ثم انزل بتحكم كامل.", "mistakes": "التأرجح، وعدم مدّ الذراعين في الأسفل."}, "T-Bar Row": {"target": "منتصف الظهر", "steps": "مِل بظهر مستقيم واسحب المقبض إلى الصدر السفلي مع ضغط لوحي الكتف.", "mistakes": "تقويس الظهر، ورفع الوزن بدفع الساقين."}, "Close-Grip Pulldown": {"target": "الظهر والبايسبس", "steps": "بقبضة ضيقة اسحب المقبض إلى أعلى الصدر والمرفقان بجانب الجسم.", "mistakes": "الميلان الشديد، وسحب المقبض إلى البطن."}, "Romanian Deadlift": {"target": "أوتار الركبة والأرداف", "steps": "بساقين شبه مستقيمتين ادفع الورك للخلف وأنزل البار ملاصقاً للساقين حتى شدّ الخلفية ثم مدّ الورك.", "mistakes": "ثني الركب كثيراً فيتحول لسكوات، وتقويس الظهر."}, "Face Pull": {"target": "الكتف الخلفي وأعلى الظهر", "steps": "اسحب الحبل نحو وجهك وافتح يديك جانبياً مع دوران خارجي للكتف.", "mistakes": "وزن ثقيل يجرّ الجذع، وسحب الحبل للرقبة."}, "Hyperextension": {"target": "أسفل الظهر والأرداف", "steps": "على الجهاز انحنِ من الورك ثم اصعد حتى استقامة الجسم دون فرط تمديد.", "mistakes": "الصعود الزائد وتقويس الظهر، والسرعة."}, "Squat": {"target": "الفخذ الأمامي والأرداف", "steps": "البار على أعلى الظهر، انزل بالورك للخلف والأسفل والركب باتجاه أصابع القدم حتى توازي الفخذ، ثم اصعد.", "mistakes": "دخول الركب للداخل، ورفع الكعبين، وتقويس الظهر."}, "Leg Press": {"target": "الفخذ والأرداف", "steps": "ضع قدميك بعرض الكتف على المنصة، انزل حتى زاوية قائمة تقريباً ثم ادفع دون قفل الركب.", "mistakes": "قفل الركب بعنف، ورفع أسفل الظهر عن المقعد."}, "Leg Extension": {"target": "الفخذ الأمامي", "steps": "اجلس ومدّ ساقيك حتى الاستقامة واضغط ثانية ثم انزل ببطء.", "mistakes": "ركل الوزن بسرعة، ورفع الورك عن المقعد."}, "Leg Curl": {"target": "أوتار الركبة", "steps": "اثنِ ساقيك نحو الأرداف بتحكم واضغط، ثم عد ببطء دون إسقاط الوزن.", "mistakes": "رفع الورك، واستخدام الزخم."}, "Lunges": {"target": "الفخذ والأرداف", "steps": "اخطُ للأمام وانزل حتى تقترب الركبة الخلفية من الأرض ثم ادفع بالقدم الأمامية للعودة.", "mistakes": "ركبة تتجاوز الأصابع بكثير، وجذع مائل بشدة."}, "Hack Squat": {"target": "الفخذ الأمامي", "steps": "ظهرك على المسند، انزل بتحكم حتى توازي الفخذ ثم ادفع بالكعبين.", "mistakes": "قفل الركب، والنزول أعمق من راحة الركبة."}, "Hip Thrust": {"target": "الأرداف", "steps": "ظهرك العلوي على مقعد والبار على الورك، ادفع الورك للأعلى واضغط الأرداف ثانية.", "mistakes": "فرط تقويس أسفل الظهر، ودفع بأصابع القدم."}, "Front Squat": {"target": "الفخذ الأمامي", "steps": "البار على مقدمة الكتفين والمرفقان عاليان، انزل بجذع مستقيم ثم اصعد.", "mistakes": "هبوط المرفقين، وميل الجذع للأمام."}, "Bulgarian Split Squat": {"target": "الفخذ والأرداف", "steps": "قدم خلفية على مقعد، انزل بالساق الأمامية حتى التوازي ثم اصعد بثبات.", "mistakes": "فقدان التوازن لضيق الوقفة، ودفع بالقدم الخلفية."}, "Sumo Deadlift": {"target": "الأرداف والفخذ الداخلي", "steps": "وقفة واسعة وأصابع للخارج، امسك البار داخل الركب وادفع الأرض ومدّ الورك.", "mistakes": "دخول الركب للداخل، وتقويس الظهر."}, "Hip Abductor": {"target": "الأرداف الجانبية", "steps": "اجلس وافتح ساقيك ضد المقاومة بتحكم واضغط، ثم عد ببطء.", "mistakes": "الميلان بالجذع، وفتح سريع بلا تحكم."}, "Overhead Press": {"target": "الكتف", "steps": "البار عند الترقوة، ادفعه للأعلى حتى استقامة الذراعين مع شدّ البطن والأرداف.", "mistakes": "تقويس أسفل الظهر، ودفع البار للأمام."}, "Dumbbell Shoulder Press": {"target": "الكتف", "steps": "ادفع الدمبلين من جانب الرأس للأعلى دون تصادمهما، وانزل حتى مستوى الأذن.", "mistakes": "النزول العميق المؤلم، وتقويس الظهر."}, "Lateral Raise": {"target": "الكتف الجانبي", "steps": "ارفع الدمبلين جانبياً حتى مستوى الكتف والمرفق أعلى قليلاً من المعصم، ثم انزل ببطء.", "mistakes": "التأرجح بالجسم، ورفع الوزن فوق الكتف."}, "Front Raise": {"target": "الكتف الأمامي", "steps": "ارفع الدمبل أو القرص أمامك حتى مستوى الكتف بذراع شبه مستقيمة.", "mistakes": "التأرجح، ورفع أعلى من مستوى الكتف."}, "Rear Delt Fly": {"target": "الكتف الخلفي", "steps": "مِل للأمام وافتح الدمبلين جانبياً مع ضغط لوحي الكتف.", "mistakes": "ثني المرفقين كثيراً، واستخدام الزخم."}, "Upright Row": {"target": "الكتف والترابيس", "steps": "اسحب البار ملاصقاً للجسم حتى أسفل الصدر والمرفقان أعلى من المعصمين.", "mistakes": "السحب حتى الذقن، وقبضة ضيقة جداً."}, "Shrugs": {"target": "الترابيس", "steps": "امسك وزناً ثقيلاً وارفع كتفيك نحو أذنيك واضغط ثانية ثم انزل.", "mistakes": "تدوير الكتفين، وثني المرفقين."}, "Arnold Press": {"target": "الكتف بالكامل", "steps": "ابدأ بالدمبلين أمام الوجه وراحتا اليد نحوك، وادفع مع التدوير حتى تواجه الراحتان للأمام في الأعلى.", "mistakes": "تدوير سريع بلا تحكم، وتقويس الظهر."}, "Barbell Curl": {"target": "البايسبس", "steps": "امسك البار بعرض الكتف واثنِ المرفقين دون تحريك العضد، ثم انزل ببطء.", "mistakes": "التأرجح بالظهر، وتقديم المرفقين للأمام."}, "Dumbbell Curl": {"target": "البايسبس", "steps": "اثنِ الدمبلين مع تدوير المعصم للأعلى في النهاية، والمرفقان ثابتان بجانب الجسم.", "mistakes": "رفع الكتفين، وإسقاط الوزن عند النزول."}, "Hammer Curl": {"target": "البايسبس والساعد", "steps": "قبضة محايدة كالمطرقة، اثنِ المرفق حتى الكتف ثم انزل بتحكم.", "mistakes": "التأرجح، وتحريك العضد."}, "Cable Curl": {"target": "البايسبس", "steps": "واجه البكرة السفلية واثنِ المرفقين مع ثبات العضد وشدّ مستمر.", "mistakes": "الابتعاد عن الجهاز، واستخدام دفع الجسم."}, "Preacher Curl": {"target": "البايسبس", "steps": "العضد مسنود على الوسادة، اثنِ حتى الأعلى وانزل حتى شبه الاستقامة دون إراحة.", "mistakes": "مدّ الذراع بعنف في الأسفل، ورفع الكتف."}, "Incline Curl": {"target": "البايسبس", "steps": "على مقعد مائل والذراعان متدليتان خلف الجسم، اثنِ الدمبلين بتحكم.", "mistakes": "تقديم المرفقين، والتأرجح."}, "Concentration Curl": {"target": "البايسبس", "steps": "المرفق مسنود على الفخذ الداخلي، اثنِ الدمبل ببطء واضغط في الأعلى.", "mistakes": "مساعدة الجسم، وسرعة بلا ضغط."}, "Triceps Pushdown": {"target": "الترايسبس", "steps": "المرفقان ملاصقان للجسم، ادفع الحبل أو البار للأسفل حتى الاستقامة ثم عد ببطء.", "mistakes": "تحريك العضد، والميلان فوق الوزن."}, "Skull Crusher": {"target": "الترايسبس", "steps": "مستلقياً أنزل البار نحو الجبهة بثني المرفقين فقط ثم مدّ الذراعين.", "mistakes": "فتح المرفقين جانبياً، وإنزال البار بسرعة."}, "Triceps Dips": {"target": "الترايسبس", "steps": "جذع مستقيم على المتوازي، انزل حتى زاوية قائمة بالمرفق ثم ادفع.", "mistakes": "الميلان الشديد فيتحول لصدر، والنزول العميق."}, "Overhead Extension": {"target": "الترايسبس", "steps": "امسك دمبلاً فوق الرأس وأنزله خلفها بثني المرفقين ثم مدّ للأعلى.", "mistakes": "فتح المرفقين، وتقويس الظهر."}, "Kickback": {"target": "الترايسبس", "steps": "مِل للأمام والعضد موازٍ للأرض، مدّ الساعد للخلف حتى الاستقامة واضغط.", "mistakes": "إسقاط العضد، والتأرجح."}, "Close-Grip Bench": {"target": "الترايسبس والصدر", "steps": "قبضة بعرض الكتف على البار، أنزله إلى أسفل الصدر والمرفقان قريبان من الجسم ثم ادفع.", "mistakes": "قبضة ضيقة جداً تؤلم المعصم، وفتح المرفقين."}, "Crunch": {"target": "البطن", "steps": "مستلقياً وركبتاك مثنيتان، ارفع كتفيك عن الأرض بضم البطن ثم انزل ببطء.", "mistakes": "شدّ الرقبة باليدين، والجلوس الكامل."}, "Hanging Leg Raise": {"target": "البطن السفلي", "steps": "تعلّق وارفع ساقيك حتى التوازي بتحكم دون تأرجح، ثم انزل ببطء.", "mistakes": "التأرجح، ورفع الساقين بدفع الورك."}, "Plank": {"target": "البطن والجذع", "steps": "على الساعدين وأصابع القدم، جسم مستقيم وبطن مشدود طوال الوقت.", "mistakes": "هبوط الورك أو رفعه، وحبس النفس."}, "Cable Crunch": {"target": "البطن", "steps": "راكعاً أمام البكرة، اضمم جذعك نحو ركبتيك بضم البطن لا بسحب الذراعين.", "mistakes": "السحب بالذراعين، وحركة من الورك فقط."}, "Russian Twist": {"target": "البطن الجانبي", "steps": "جالساً مائلاً قليلاً، أدر جذعك يميناً ويساراً مع ثبات الورك.", "mistakes": "تدوير الذراعين فقط، وسرعة بلا تحكم."}, "Ab Wheel": {"target": "البطن والجذع", "steps": "من الركب تدحرج للأمام ببطء وجسمك مستقيم، ثم عد بشدّ البطن.", "mistakes": "تقويس أسفل الظهر، والتقدم أبعد من القدرة."}, "Standing Calf Raise": {"target": "السمانة", "steps": "قف على حافة واصعد على أطراف الأصابع لأعلى مدى واضغط، ثم انزل حتى الشدّ.", "mistakes": "الارتداد السريع، ونصف مدى حركة."}, "Seated Calf Raise": {"target": "السمانة العميقة", "steps": "جالساً والركب مثنية، اصعد بالكعبين لأعلى مدى واضغط ثانية.", "mistakes": "سرعة بلا ضغط، ومدى قصير."}, "Leg Press Calf Raise": {"target": "السمانة", "steps": "على الليج برس ادفع المنصة بأطراف الأصابع فقط وركبتاك شبه مستقيمتين.", "mistakes": "ثني الركب، وفكّ أمان الجهاز."}};
 function exByAr(name){ return EX.filter(function(e){return e.ar===name;})[0]; }
 function day(name, names){ return {name:name, exercises:names.map(function(n){return exByAr(n).id;})}; }
 var TEMPLATES = [
@@ -54,8 +55,10 @@ var TEMPLATES = [
    day('Posterior — خلفي',['ديدليفت','تجديف بار','ثني أرجل','هيب ثرست','رفرفة خلفية','سمانة واقف'])]}
 ];
 var KEY='alfursan-v1';
-var state={customExercises:[],programs:[],activeProgramId:null,sessions:[],bodyWeights:[],phases:[],activePhaseId:null};
-try{ var raw=localStorage.getItem(KEY); if(raw) state=Object.assign(state,JSON.parse(raw)); }catch(e){}
+var state={customExercises:[],programs:[],activeProgramId:null,sessions:[],bodyWeights:[],phases:[],activePhaseId:null,settings:{restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}}};
+try{ var raw=localStorage.getItem(KEY); if(raw){var parsed=JSON.parse(raw);state=Object.assign(state,parsed);
+  state.settings=Object.assign({restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}},parsed.settings||{});
+  state.settings.reminders=Object.assign({enabled:false,days:[],time:'17:00',lastNotified:''},(parsed.settings||{}).reminders||{});}}catch(e){}
 function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('تخزين الجهاز ممتلئ');} }
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
@@ -90,6 +93,211 @@ function openSheet(){var s=$('sheet');if(!s.classList.contains('open')){s.classL
   pushNav(function(){s.classList.remove('open');});}return s;}
 /*nav-end*/
 
+
+/* ---------- rest timer ---------- */
+var restTimer={left:0,total:0,interval:null};
+function beep(){try{var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+  [0,0.25,0.5].forEach(function(d){var o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.001,ctx.currentTime+d);
+    g.gain.exponentialRampToValueAtTime(0.25,ctx.currentTime+d+0.03);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+d+0.2);
+    o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+0.22);});}catch(e){}}
+function fmtClock(sec){var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s;}
+function drawRestBar(){
+  var bar=$('restbar');if(!bar)return;
+  if(restTimer.left<=0&&!restTimer.interval){bar.hidden=true;return;}
+  bar.hidden=false;
+  $('resttime').textContent=fmtClock(Math.max(0,restTimer.left));
+  var pct=restTimer.total?Math.round(100*(1-restTimer.left/restTimer.total)):0;
+  $('restfill').style.width=pct+'%';
+}
+function stopRest(silent){
+  if(restTimer.interval)clearInterval(restTimer.interval);
+  restTimer.interval=null;restTimer.left=0;drawRestBar();
+  if(!silent)toast('أُلغي مؤقّت الراحة');
+}
+function startRest(seconds){
+  var sec=Math.max(5,Math.round(seconds||state.settings.restSeconds||90));
+  if(restTimer.interval)clearInterval(restTimer.interval);
+  restTimer.left=sec;restTimer.total=sec;drawRestBar();
+  restTimer.interval=setInterval(function(){
+    restTimer.left--;drawRestBar();
+    if(restTimer.left<=0){
+      clearInterval(restTimer.interval);restTimer.interval=null;
+      beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);
+      toast('انتهت الراحة — ابدأ الجولة التالية');
+      setTimeout(drawRestBar,4000);
+    }
+  },1000);
+}
+function maybeAutoRest(){
+  if(state.settings.restEnabled)startRest(state.settings.restSeconds);
+}
+
+/* ---------- weight increase suggestion ---------- */
+/*suggest-start*/
+function suggestWeight(exId){
+  var last=lastEntry(exId);
+  if(!last||last.sets.length<2)return null;
+  var allHigh=last.sets.every(function(s){return s.r>=12&&s.w>0;});
+  if(!allHigh)return null;
+  var top=Math.max.apply(null,last.sets.map(function(s){return s.w;}));
+  var ex=allExercises().filter(function(x){return x.id===exId;})[0];
+  var inc=(ex&&(ex.muscle==='أرجل'||ex.muscle==='سمانة'))?5:2.5;
+  return {from:top,to:top+inc,inc:inc,sets:last.sets.length,
+    reason:'أكملت '+last.sets.length+' جولات بـ12 تكراراً أو أكثر بوزن '+top+' كغ في جلستك السابقة، جرّب '+ (top+inc) +' كغ اليوم.'};
+}
+/*suggest-end*/
+
+/* ---------- exercise guide ---------- */
+function openGuide(ex){
+  var sheet=openSheet();sheet.innerHTML='';
+  sheet.appendChild(el('h3',null,ex.ar+' • '+ex.en));
+  var g=GUIDES[ex.en];
+  if(g){
+    sheet.appendChild(el('div','muted','العضلة المستهدفة: '+g.target+' ('+ex.muscle+')'));
+    sheet.appendChild(el('h3',null,'طريقة الأداء'));
+    sheet.appendChild(el('div','guidetext',g.steps));
+    sheet.appendChild(el('h3',null,'أخطاء شائعة'));
+    sheet.appendChild(el('div','guidetext',g.mistakes));
+  }else{
+    sheet.appendChild(el('div','muted','العضلة: '+ex.muscle));
+    if(ex.guide)sheet.appendChild(el('div','guidetext',ex.guide));
+    var ta=el('textarea','search');ta.rows=4;ta.placeholder='اكتب شرح تمرينك الخاص هنا (اختياري)…';
+    ta.value=ex.guide||'';
+    sheet.appendChild(ta);
+    var sv=el('button','bigbtn','حفظ الشرح');
+    sv.addEventListener('click',function(){ex.guide=ta.value.trim();save();toast('تم حفظ الشرح ✓');});
+    sheet.appendChild(sv);
+  }
+  var sug=suggestWeight(ex.id);
+  if(sug)sheet.appendChild(el('div','calcbox','اقتراح زيادة الوزن: '+sug.reason));
+  var close=el('button','ghostbtn','إغلاق');
+  close.addEventListener('click',function(){popNav();});
+  sheet.appendChild(close);
+}
+
+
+/* ---------- weekly statistics ---------- */
+/*stats-start*/
+function weekStart(dateStr){
+  var d=new Date(dateStr+'T12:00:00');
+  var dow=(d.getDay()+6)%7; // Monday=0
+  d.setDate(d.getDate()-dow);
+  return d.toISOString().slice(0,10);
+}
+function addDays(dateStr,n){
+  var d=new Date(dateStr+'T12:00:00');d.setDate(d.getDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function weeklyStats(refDate){
+  var start=weekStart(refDate||today());
+  var end=addDays(start,7);
+  var prevStart=addDays(start,-7);
+  function agg(from,to){
+    var sessions=0,sets=0,volume=0,days={};
+    state.sessions.forEach(function(s){
+      if(s.date>=from&&s.date<to){sessions++;days[s.date]=true;
+        s.entries.forEach(function(e){e.sets.forEach(function(st){sets++;volume+=st.w*st.r;});});}});
+    return {sessions:sessions,sets:sets,volume:Math.round(volume),days:Object.keys(days).length};
+  }
+  var cur=agg(start,end),prev=agg(prevStart,start);
+  // strongest progress: biggest top-weight increase vs previous entry, or new PR this week
+  var best=null;
+  var byEx={};
+  state.sessions.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(s){
+    s.entries.forEach(function(e){
+      var top=Math.max.apply(null,e.sets.map(function(x){return x.w;}));
+      var prevTop=byEx[e.exId]||0;
+      if(s.date>=start&&s.date<end&&prevTop&&top>prevTop){
+        var gain=top-prevTop;
+        if(!best||gain>=best.gain)best={exId:e.exId,from:prevTop,to:top,gain:gain};
+      }
+      if(top>prevTop)byEx[e.exId]=top;
+    });});
+  // streak: consecutive training days ending today or yesterday
+  var daySet={};state.sessions.forEach(function(s){daySet[s.date]=true;});
+  var streak=0,cursor=today();
+  if(!daySet[cursor])cursor=addDays(cursor,-1);
+  while(daySet[cursor]){streak++;cursor=addDays(cursor,-1);}
+  return {start:start,cur:cur,prev:prev,best:best,streak:streak};
+}
+/*stats-end*/
+
+/* ---------- workout reminders ---------- */
+var WEEKDAYS=[{id:6,label:'السبت'},{id:0,label:'الأحد'},{id:1,label:'الاثنين'},{id:2,label:'الثلاثاء'},{id:3,label:'الأربعاء'},{id:4,label:'الخميس'},{id:5,label:'الجمعة'}];
+function isTrainingDay(date){
+  var r=state.settings.reminders;
+  return r.enabled&&r.days.indexOf((date||new Date()).getDay())>-1;
+}
+function checkReminder(){
+  var r=state.settings.reminders;
+  if(!r.enabled||!isTrainingDay())return;
+  var now=new Date();
+  var hhmm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);
+  if(hhmm<r.time)return;
+  if(r.lastNotified===today())return;
+  var trained=state.sessions.some(function(s){return s.date===today();});
+  if(trained)return;
+  r.lastNotified=today();save();
+  toast('اليوم يوم تمرين — هل أنت جاهز؟');
+  if('Notification' in window&&Notification.permission==='granted'){
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+        navigator.serviceWorker.ready.then(function(reg){
+          reg.showNotification('Alforsan — يوم تمرين',{body:'اليوم من أيام تمرينك. افتح التطبيق وابدأ جلستك.',icon:'icon-192.png'});
+        }).catch(function(){});
+      }else new Notification('Alforsan — يوم تمرين',{body:'اليوم من أيام تمرينك. افتح التطبيق وابدأ جلستك.'});
+    }catch(e){}
+  }
+}
+
+/* ---------- share progress card ---------- */
+function shareCard(title,lines){
+  var c=document.createElement('canvas');c.width=900;c.height=900;
+  var x=c.getContext('2d');
+  x.fillStyle='#eef3f8';x.fillRect(0,0,900,900);
+  x.fillStyle='#174e7e';x.fillRect(0,0,900,190);
+  x.fillStyle='#ffffff';x.font='800 64px system-ui,sans-serif';x.textAlign='center';
+  x.fillText('Alforsan',450,95);
+  x.font='28px system-ui,sans-serif';x.fillStyle='#bcd4ea';
+  x.fillText('أوزانك وتقدّمك، من دون أن تنسى شيئاً',450,148);
+  x.fillStyle='#16324a';x.font='800 52px system-ui,sans-serif';
+  x.fillText(title,450,300);
+  x.font='38px system-ui,sans-serif';x.fillStyle='#2470b3';
+  lines.forEach(function(l,i){x.fillText(l,450,400+i*70);});
+  x.fillStyle='#55708a';x.font='26px system-ui,sans-serif';
+  x.fillText('alforsan-gym.pages.dev',450,830);
+  var img=new Image();
+  function done(){
+    c.toBlob(function(blob){
+      if(!blob){toast('تعذّر إنشاء الصورة');return;}
+      var file=new File([blob],'alforsan-progress.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:'Alforsan'}).catch(function(){});
+      }else{
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+        a.download='alforsan-progress.png';a.click();
+        toast('تم تنزيل بطاقة التقدم ✓');
+      }
+    },'image/png');
+  }
+  img.onload=function(){x.drawImage(img,390,640,120,120);done();};
+  img.onerror=done;
+  img.src='icon-192.png';
+}
+function shareExerciseProgress(exId){
+  var pr=prOf(exId);
+  var pts=[];
+  state.sessions.forEach(function(s){s.entries.forEach(function(e){
+    if(e.exId===exId)pts.push({date:s.date,top:Math.max.apply(null,e.sets.map(function(x){return x.w;}))});});});
+  var lines=['الرقم القياسي: '+pr+' كغ'];
+  if(pts.length>1)lines.push('من '+pts[0].top+' كغ إلى '+pts[pts.length-1].top+' كغ');
+  lines.push('جلسات مسجلة: '+pts.length);
+  shareCard(exName(exId).split(' •')[0],lines);
+}
+
 /* ---------- tabs ---------- */
 var currentTab='home';
 document.querySelectorAll('.tabbtn').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab);});});
@@ -114,6 +322,11 @@ function renderHome(){
     var bw=state.bodyWeights[state.bodyWeights.length-1];
     if(bw)pc.appendChild(el('div','muted','آخر وزن جسم: '+bw.w+' كغ ('+bw.date+')'));
     box.appendChild(pc);}
+  if(isTrainingDay()&&!state.sessions.some(function(x){return x.date===today();})){
+    var rb=el('div','card phase');
+    rb.appendChild(el('div','extitle','اليوم من أيام تمرينك'));
+    rb.appendChild(el('div','muted','حسب تذكيرك في الإعدادات، اليوم يوم تمرين ولم تسجّل جلسة بعد.'));
+    box.appendChild(rb);}
   if(workout){renderWorkout(box);return;}
   var prog=activeProgram();
   var hero=el('div','card hero');
@@ -170,6 +383,12 @@ function renderWorkout(box){
     var last=lastEntry(exId);
     if(last)c.appendChild(el('div','muted','الجلسة السابقة ('+last.date+'): '+
       last.sets.map(function(s){return s.w+'×'+s.r;}).join(' ، ')));
+    var sug=suggestWeight(exId);
+    if(sug)c.appendChild(el('div','calcbox','اقتراح: جرّب '+sug.to+' كغ اليوم (+'+sug.inc+'). '+sug.reason));
+    var exObj=allExercises().filter(function(x){return x.id===exId;})[0];
+    if(exObj){var gb=el('button','smallbtn','شرح التمرين');
+      gb.addEventListener('click',function(){openGuide(exObj);});
+      c.appendChild(gb);}
     workout.entries[exId].forEach(function(st,i){
       var r=el('div','setrow');
       r.appendChild(el('span',null,'جولة '+(i+1)));
@@ -185,13 +404,18 @@ function renderWorkout(box){
     add.addEventListener('click',function(){
       var sets=workout.entries[exId];
       var prev=sets[sets.length-1]||(last&&last.sets[last.sets.length-1])||{w:'',r:''};
-      sets.push({w:prev.w,r:prev.r});renderHome();});
+      var hadDone=sets.some(function(x){return x.w>0&&x.r>0;});
+      sets.push({w:prev.w,r:prev.r});renderHome();
+      if(hadDone)maybeAutoRest();});
     c.appendChild(add);
     var rm=el('button','smallbtn danger','إزالة التمرين');
     rm.addEventListener('click',function(){if(!confirm('إزالة '+exName(exId)+' من هذا التمرين؟'))return;delete workout.entries[exId];renderHome();});
     c.appendChild(rm);
     box.appendChild(c);
   });
+  var restBtn=el('button','ghostbtn','بدء مؤقّت الراحة ('+fmtClock(state.settings.restSeconds||90)+')');
+  restBtn.addEventListener('click',function(){startRest(state.settings.restSeconds);});
+  box.appendChild(restBtn);
   var addEx=el('button','ghostbtn','+ أضف تمريناً');
   addEx.addEventListener('click',function(){pickExercise(function(id){
     if(!workout.entries[id])workout.entries[id]=[];renderHome();});});
@@ -326,6 +550,9 @@ function renderExercises(){
         var c=el('div','card row');
         c.appendChild(el('div',null,e.ar+' • '+e.en));
         var pr=prOf(e.id);if(pr)c.appendChild(el('div','prbadge','PR '+pr));
+        var gb2=el('button','smallbtn','الشرح');
+        (function(ex){gb2.addEventListener('click',function(){openGuide(ex);});})(e);
+        c.appendChild(gb2);
         if(state.customExercises.some(function(x){return x.id===e.id;})){
           var delE=el('button','smallbtn danger','حذف');
           delE.addEventListener('click',function(){
@@ -346,7 +573,8 @@ function renderExercises(){
     var en=prompt('اسمه بالإنجليزية (اختياري):')||ar;
     var muscle=prompt('العضلة ('+MUSCLES.join('، ')+'):','صدر');
     if(MUSCLES.indexOf(muscle)<0)muscle='صدر';
-    state.customExercises.push({id:'c'+Date.now(),ar:ar,en:en,muscle:muscle});
+    var guide=prompt('شرح التمرين (اختياري، اتركه فارغاً إن لم ترد):')||'';
+    state.customExercises.push({id:'c'+Date.now(),ar:ar,en:en,muscle:muscle,guide:guide});
     save();renderExercises();toast('تمت إضافة التمرين ✓');});
   box.appendChild(add);
 }
@@ -523,6 +751,24 @@ function openPhaseForm(existing){
 
 function renderProgress(){
   var box=$('tab-progress');box.innerHTML='';
+  box.appendChild(el('h3',null,'إحصائياتك الأسبوعية'));
+  var ws=weeklyStats();
+  var sc=el('div','card');
+  sc.appendChild(el('div','extitle','هذا الأسبوع (من '+ws.start+')'));
+  sc.appendChild(el('div','muted','جلسات: '+ws.cur.sessions+' (الأسبوع الماضي: '+ws.prev.sessions+') • أيام تمرين: '+ws.cur.days));
+  sc.appendChild(el('div','muted','مجموع الجولات: '+ws.cur.sets+' • الحجم الكلي: '+ws.cur.volume+' كغ (الأسبوع الماضي: '+ws.prev.volume+' كغ)'));
+  sc.appendChild(el('div','muted','أيام متتالية فيها تمرين: '+ws.streak));
+  if(ws.best)sc.appendChild(el('div','calcbox','أقوى تقدم هذا الأسبوع: '+exName(ws.best.exId).split(' •')[0]+' من '+ws.best.from+' إلى '+ws.best.to+' كغ (+'+ws.best.gain+')'));
+  else sc.appendChild(el('div','muted','أقوى تقدم: سجّل جلسات هذا الأسبوع ليظهر هنا أكبر تقدّم حققته.'));
+  var shareW=el('button','ghostbtn','مشاركة إحصائيات الأسبوع');
+  shareW.addEventListener('click',function(){
+    shareCard('إحصائيات الأسبوع',[
+      'جلسات: '+ws.cur.sessions+' • جولات: '+ws.cur.sets,
+      'الحجم الكلي: '+ws.cur.volume+' كغ',
+      ws.best?('أقوى تقدم: '+exName(ws.best.exId).split(' •')[0]+' +'+ws.best.gain+' كغ'):'أيام متتالية: '+ws.streak
+    ]);});
+  sc.appendChild(shareW);
+  box.appendChild(sc);
   box.appendChild(el('h3',null,'وزن الجسم'));
   var bwCard=el('div','card');
   var bwCanvas=el('canvas','chart');bwCanvas.width=640;bwCanvas.height=220;
@@ -585,7 +831,11 @@ function renderProgress(){
     head.appendChild(el('div','prbadge','PR '+prOf(id)+' كغ'));
     c.appendChild(head);
     var canvas=el('canvas','chart');canvas.width=640;canvas.height=200;
-    c.appendChild(canvas);box.appendChild(c);
+    c.appendChild(canvas);
+    var shB=el('button','smallbtn','مشاركة التقدم');
+    (function(eid){shB.addEventListener('click',function(){shareExerciseProgress(eid);});})(id);
+    c.appendChild(shB);
+    box.appendChild(c);
     var pts=[];
     state.sessions.forEach(function(s){s.entries.forEach(function(e){
       if(e.exId===id)pts.push({v:Math.max.apply(null,e.sets.map(function(x){return x.w;}))});});});
@@ -597,7 +847,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v1.9'));
+  info.appendChild(el('div',null,'Alforsan v2.1'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
@@ -617,9 +867,65 @@ function renderSettings(){
         if(!data.sessions)throw new Error('bad');
         state=Object.assign({customExercises:[],programs:[],activeProgramId:null,
           sessions:[],bodyWeights:[],phases:[],activePhaseId:null},data);
-        save();toast('تم الاستيراد ✓');showTab('home');
+        save();toast('تم الاستيراد ✓');$('restplus').addEventListener('click',function(){restTimer.left+=30;restTimer.total+=30;drawRestBar();});
+$('restskip').addEventListener('click',function(){stopRest();});
+showTab('home');
+checkReminder();
+setInterval(checkReminder,60000);
       }catch(e){toast('الملف غير صالح');}});});
   box.appendChild(imp);box.appendChild(file);
+  box.appendChild(el('h3',null,'مؤقّت الراحة بين الجولات'));
+  var restCard=el('div','card');
+  var tog=el('button','ghostbtn',state.settings.restEnabled?'المؤقّت التلقائي: مفعّل (اضغط للإيقاف)':'المؤقّت التلقائي: متوقف (اضغط للتفعيل)');
+  tog.addEventListener('click',function(){state.settings.restEnabled=!state.settings.restEnabled;save();renderSettings();});
+  restCard.appendChild(tog);
+  restCard.appendChild(el('div','muted','يبدأ تلقائياً عند إضافة جولة جديدة بعد جولة مسجلة، مع تنبيه صوتي واهتزاز عند انتهاء الراحة. اختر مدة الراحة:'));
+  var segR=el('div','seg');segR.style.gridTemplateColumns='repeat(4,1fr)';
+  [60,90,120,180].forEach(function(sec){
+    var b=el('button','segbtn'+(state.settings.restSeconds===sec?' on':''),sec+' ثانية');
+    b.addEventListener('click',function(){state.settings.restSeconds=sec;save();renderSettings();});
+    segR.appendChild(b);});
+  restCard.appendChild(segR);
+  var custom=el('div','setrow bwrow');
+  var secIn=el('input');secIn.type='number';secIn.inputMode='numeric';secIn.placeholder='مدة مخصصة بالثواني';
+  var secBtn=el('button','smallbtn','حفظ المدة');
+  secBtn.addEventListener('click',function(){var v=parseInt(secIn.value);
+    if(v>=10&&v<=1800){state.settings.restSeconds=v;save();renderSettings();toast('تم حفظ مدة الراحة ✓');}
+    else toast('أدخل مدة بين 10 و1800 ثانية');});
+  custom.appendChild(secIn);custom.appendChild(secBtn);restCard.appendChild(custom);
+  box.appendChild(restCard);
+  box.appendChild(el('h3',null,'تذكير بأيام التمرين'));
+  var remCard=el('div','card');
+  var rem=state.settings.reminders;
+  var remTog=el('button','ghostbtn',rem.enabled?'التذكير: مفعّل (اضغط للإيقاف)':'التذكير: متوقف (اضغط للتفعيل)');
+  remTog.addEventListener('click',function(){
+    rem.enabled=!rem.enabled;save();
+    if(rem.enabled&&'Notification' in window&&Notification.permission==='default'){
+      Notification.requestPermission().then(function(){renderSettings();});
+    }else renderSettings();
+  });
+  remCard.appendChild(remTog);
+  remCard.appendChild(el('div','muted','اختر أيام تمرينك ووقت التذكير:'));
+  var dayWrap=el('div','seg');dayWrap.style.gridTemplateColumns='repeat(4,1fr)';
+  WEEKDAYS.forEach(function(d){
+    var b=el('button','segbtn'+(rem.days.indexOf(d.id)>-1?' on':''),d.label);
+    b.addEventListener('click',function(){
+      var i=rem.days.indexOf(d.id);
+      if(i>-1)rem.days.splice(i,1);else rem.days.push(d.id);
+      save();renderSettings();});
+    dayWrap.appendChild(b);});
+  remCard.appendChild(dayWrap);
+  var timeRow=el('div','setrow bwrow');
+  var timeIn=el('input');timeIn.type='time';timeIn.value=rem.time||'17:00';
+  var timeBtn=el('button','smallbtn','حفظ الوقت');
+  timeBtn.addEventListener('click',function(){
+    if(timeIn.value){rem.time=timeIn.value;rem.lastNotified='';save();toast('تم حفظ وقت التذكير ✓');}});
+  timeRow.appendChild(timeIn);timeRow.appendChild(timeBtn);remCard.appendChild(timeRow);
+  var permNote='تنبيه صريح: الإشعارات تصل فقط إذا سمحت بها للمتصفح، وعلى بعض الهواتف (خصوصاً آيفون) قد لا تصل والتطبيق مغلق تماماً. لذلك يظهر لك أيضاً تنبيه داخل التطبيق عند فتحه في يوم تمرين.';
+  if('Notification' in window)permNote+=' حالة إذن الإشعارات الآن: '+(Notification.permission==='granted'?'مسموحة':Notification.permission==='denied'?'مرفوضة من إعدادات المتصفح':'لم تُطلب بعد')+'.';
+  else permNote+=' هذا المتصفح لا يدعم الإشعارات، وسيعمل التنبيه داخل التطبيق فقط.';
+  remCard.appendChild(el('div','muted',permNote));
+  box.appendChild(remCard);
   var install=el('button','ghostbtn','ثبّت التطبيق على الشاشة الرئيسية');
   install.addEventListener('click',function(){
     if(window.deferredInstall){window.deferredInstall.prompt();}
