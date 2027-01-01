@@ -85,6 +85,9 @@ footer{text-align:center;color:#8aa3ba;font-size:12px;padding:14px}
 .resttrack{height:6px;background:rgba(255,255,255,.25);border-radius:99px;margin-top:8px;overflow:hidden}
 #restfill{height:100%;background:#fff;width:0;transition:width 1s linear}
 .guidetext{line-height:1.9;font-size:15px}
+.mealbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;margin-top:14px}
+.mealbtn svg{flex:none;width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#nutrition-plan{scroll-margin-top:16px}
 .mealitem{padding:7px 0;border-bottom:1px solid var(--border);font-size:15px;line-height:1.7;overflow-wrap:anywhere}
 .mealitem:last-of-type{border-bottom:0}
 textarea.search{height:auto;min-height:96px;resize:vertical}
@@ -105,7 +108,7 @@ textarea.search{height:auto;min-height:96px;resize:vertical}
   <section id="tab-exercises" hidden></section>
   <section id="tab-progress" hidden></section>
   <section id="tab-settings" hidden></section>
-  <footer>Alforsan <span>v2.2</span> — بياناتك على جهازك فقط</footer>
+  <footer>Alforsan <span>v2.3</span> — بياناتك على جهازك فقط</footer>
 </main>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="restbar" hidden><div class="row"><span>راحة</span><span id="resttime">0:00</span><button class="smallbtn" id="restplus">+30 ثانية</button><button class="smallbtn" id="restskip">تخطي</button></div><div class="resttrack"><div id="restfill"></div></div></div>

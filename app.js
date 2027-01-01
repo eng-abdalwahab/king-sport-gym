@@ -1,4 +1,4 @@
-/* Alforsan v2.2 — offline-first, no login, data on device only */
+/* Alforsan v2.3 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -321,8 +321,16 @@ function renderHome(){
     pc.appendChild(el('div','muted','الهدف: '+phase.cal+' سعرة • '+phase.protein+'غ بروتين'));
     var bw=state.bodyWeights[state.bodyWeights.length-1];
     if(bw)pc.appendChild(el('div','muted','آخر وزن جسم: '+bw.w+' كغ ('+bw.date+')'));
-    var mealBtn=el('button','ghostbtn','خطة التغذية المقترحة');
-    mealBtn.addEventListener('click',function(){showTab('progress');});
+    var mealBtn=el('button','bigbtn mealbtn');
+    mealBtn.type='button';
+    mealBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16"/><path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 10V8"/><circle cx="12" cy="7" r="1"/></svg><span>خطة التغذية المقترحة</span>';
+    mealBtn.addEventListener('click',function(){
+      showTab('progress');
+      requestAnimationFrame(function(){
+        var target=document.getElementById('nutrition-plan');
+        if(target)target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+      });
+    });
     pc.appendChild(mealBtn);
     box.appendChild(pc);}
   if(isTrainingDay()&&!state.sessions.some(function(x){return x.date===today();})){
@@ -908,7 +916,9 @@ function buildMealPlan(phase,budget,choices){
 function activePhase(){return state.phases.filter(function(p){return p.id===state.activePhaseId;})[0]||null;}
 function fmtHome(n){return (Math.round(n*100)/100).toString().replace(/\.?0+$/,'');}
 function renderNutrition(box){
-  box.appendChild(el('h3',null,'خطة التغذية المقترحة'));
+  var nutritionTitle=el('h3',null,'خطة التغذية المقترحة');
+  nutritionTitle.id='nutrition-plan';
+  box.appendChild(nutritionTitle);
   var phase=activePhase();
   if(!phase){
     box.appendChild(el('div','muted','أنشئ فترة تنشيف أو تضخيم أولاً، وستظهر هنا وجبات مقترحة تناسب هدف السعرات والبروتين.'));
@@ -1050,7 +1060,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v2.2'));
+  info.appendChild(el('div',null,'Alforsan v2.3'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
