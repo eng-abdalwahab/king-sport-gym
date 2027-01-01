@@ -1,4 +1,4 @@
-/* Alforsan v2.4 — offline-first, no login, data on device only */
+/* Alforsan v2.5 — offline-first, no login, data on device only */
 'use strict';
 var MUSCLES = ['صدر','ظهر','أرجل','كتف','بايسبس','ترايسبس','بطن','سمانة'];
 var EX = [
@@ -55,10 +55,11 @@ var TEMPLATES = [
    day('Posterior — خلفي',['ديدليفت','تجديف بار','ثني أرجل','هيب ثرست','رفرفة خلفية','سمانة واقف'])]}
 ];
 var KEY='alfursan-v1';
-var state={customExercises:[],programs:[],activeProgramId:null,sessions:[],bodyWeights:[],phases:[],activePhaseId:null,settings:{restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}}};
+var state={customExercises:[],programs:[],activeProgramId:null,sessions:[],bodyWeights:[],phases:[],activePhaseId:null,fitness:{level:'beginner',timerEnabled:true,sessions:[],challenges:[]},settings:{restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}}};
 try{ var raw=localStorage.getItem(KEY); if(raw){var parsed=JSON.parse(raw);state=Object.assign(state,parsed);
   state.settings=Object.assign({restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}},parsed.settings||{});
-  state.settings.reminders=Object.assign({enabled:false,days:[],time:'17:00',lastNotified:''},(parsed.settings||{}).reminders||{});}}catch(e){}
+  state.settings.reminders=Object.assign({enabled:false,days:[],time:'17:00',lastNotified:''},(parsed.settings||{}).reminders||{});
+  state.fitness=normalizeFitness(parsed.fitness);}}catch(e){}
 function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('تخزين الجهاز ممتلئ');} }
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
@@ -94,7 +95,8 @@ try{
 }catch(e){}
 function allExercises(){return EX.concat(state.customExercises);}
 function exName(id){var e=allExercises().filter(function(x){return x.id===id;})[0];return e?e.ar+' • '+e.en:id;}
-function today(){return new Date().toISOString().slice(0,10);}
+function localDateStr(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function today(){return localDateStr(new Date());}
 function lastEntry(exId,beforeId){
   var best=null;
   state.sessions.forEach(function(s){ if(s.id===beforeId)return;
@@ -124,8 +126,13 @@ function openSheet(){var s=$('sheet');if(!s.classList.contains('open')){s.classL
 
 
 /* ---------- rest timer ---------- */
-var restTimer={left:0,total:0,interval:null};
-function beep(){try{var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+var restTimer={left:0,total:0,interval:null,endsAt:0};
+/* create/resume audio inside a user gesture so iOS does not keep it suspended */
+function unlockAudio(){try{
+  var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+  if(ctx.state==='suspended'&&ctx.resume)ctx.resume();
+}catch(e){}}
+function beep(){try{unlockAudio();var ctx=beep.ctx;if(!ctx)return;
   [0,0.25,0.5].forEach(function(d){var o=ctx.createOscillator(),g=ctx.createGain();
     o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
     g.gain.setValueAtTime(0.001,ctx.currentTime+d);
@@ -143,22 +150,30 @@ function drawRestBar(){
 }
 function stopRest(silent){
   if(restTimer.interval)clearInterval(restTimer.interval);
-  restTimer.interval=null;restTimer.left=0;drawRestBar();
+  restTimer.interval=null;restTimer.left=0;restTimer.endsAt=0;drawRestBar();
   if(!silent)toast('أُلغي مؤقّت الراحة');
 }
+function restTick(){
+  if(!restTimer.interval)return;
+  /* real clock, not tick counting: a locked/throttled screen cannot stretch the rest */
+  restTimer.left=Math.ceil((restTimer.endsAt-Date.now())/1000);
+  if(restTimer.left<=0){
+    restTimer.left=0;
+    clearInterval(restTimer.interval);restTimer.interval=null;restTimer.endsAt=0;
+    drawRestBar();
+    beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);
+    toast('انتهت الراحة — ابدأ الجولة التالية');
+    setTimeout(drawRestBar,4000);
+    return;
+  }
+  drawRestBar();
+}
 function startRest(seconds){
+  unlockAudio();
   var sec=Math.max(5,Math.round(seconds||state.settings.restSeconds||90));
   if(restTimer.interval)clearInterval(restTimer.interval);
-  restTimer.left=sec;restTimer.total=sec;drawRestBar();
-  restTimer.interval=setInterval(function(){
-    restTimer.left--;drawRestBar();
-    if(restTimer.left<=0){
-      clearInterval(restTimer.interval);restTimer.interval=null;
-      beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);
-      toast('انتهت الراحة — ابدأ الجولة التالية');
-      setTimeout(drawRestBar,4000);
-    }
-  },1000);
+  restTimer.left=sec;restTimer.total=sec;restTimer.endsAt=Date.now()+sec*1000;drawRestBar();
+  restTimer.interval=setInterval(restTick,1000);
 }
 function maybeAutoRest(){
   if(state.settings.restEnabled)startRest(state.settings.restSeconds);
@@ -214,11 +229,11 @@ function weekStart(dateStr){
   var d=new Date(dateStr+'T12:00:00');
   var dow=(d.getDay()+6)%7; // Monday=0
   d.setDate(d.getDate()-dow);
-  return d.toISOString().slice(0,10);
+  return localDateStr(d);
 }
 function addDays(dateStr,n){
   var d=new Date(dateStr+'T12:00:00');d.setDate(d.getDate()+n);
-  return d.toISOString().slice(0,10);
+  return localDateStr(d);
 }
 function weeklyStats(refDate){
   var start=weekStart(refDate||today());
@@ -334,9 +349,9 @@ function showTab(t,fromBack){
   if(!fromBack&&t!==currentTab){var prev=currentTab;pushNav(function(){showTab(prev,true);});}
   currentTab=t;
   document.querySelectorAll('.tabbtn').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t);});
-  ['home','programs','exercises','progress','settings'].forEach(function(x){$('tab-'+x).hidden=x!==t;});
+  ['home','programs','exercises','fitness','progress','settings'].forEach(function(x){$('tab-'+x).hidden=x!==t;});
   if(t==='home')renderHome(); if(t==='programs')renderPrograms();
-  if(t==='exercises')renderExercises(); if(t==='progress')renderProgress(); if(t==='settings')renderSettings();
+  if(t==='exercises')renderExercises(); if(t==='fitness')renderFitness(); if(t==='progress')renderProgress(); if(t==='settings')renderSettings();
   window.scrollTo(0,0);
 }
 
@@ -618,6 +633,370 @@ function renderExercises(){
     save();renderExercises();toast('تمت إضافة التمرين ✓');});
   box.appendChild(add);
 }
+
+/* ---------- fitness (اللياقة) v2.5 ---------- */
+/*fitness-logic-start*/
+var FIT_LEVELS=[
+  {id:'beginner',label:'مبتدئ',rounds:1,rest:20,roundRest:45},
+  {id:'intermediate',label:'متوسط',rounds:2,rest:15,roundRest:45},
+  {id:'advanced',label:'متقدم',rounds:3,rest:10,roundRest:60}];
+function fitLevel(id){
+  for(var i=0;i<FIT_LEVELS.length;i++)if(FIT_LEVELS[i].id===id)return FIT_LEVELS[i];
+  return FIT_LEVELS[0];
+}
+function fitLevelIndex(id){return FIT_LEVELS.indexOf(fitLevel(id));}
+var FIT_ROUTINES=[
+ {id:'cardio',name:'كارديو منزلي',desc:'حركة خفيفة إلى متوسطة في مكانك، من دون أي أدوات.',
+  exercises:[
+   {id:'march',ar:'مشي في المكان',how:'ارفع ركبتيك بالتناوب وحرّك ذراعيك طبيعياً.',sec:[30,40,45]},
+   {id:'sidestep',ar:'خطوات جانبية',how:'اخطُ يميناً ثم يساراً بخفة مع ثني الركبتين قليلاً.',sec:[30,40,45]},
+   {id:'knees',ar:'رفع الركب بالتناوب',how:'ارفع كل ركبة نحو صدرك بقدر مريح، وحافظ على ظهرك مستقيماً.',sec:[25,35,45]},
+   {id:'jacks',ar:'قفز خفيف مع فتح الذراعين',how:'قفزة خفيفة تفتح فيها قدميك وذراعيك ثم تعود. إن لم يناسبك القفز فاخطُ جانباً بسرعة بدلاً منه.',sec:[20,30,40]},
+   {id:'kicks',ar:'ركلات خفيفة للأمام',how:'مدّ ساقك للأمام بالتناوب من دون قفل الركبة بقوة.',sec:[25,35,45]},
+   {id:'fastmarch',ar:'مشي سريع في المكان',how:'زد سرعتك تدريجياً مع بقاء تنفسك منتظماً.',sec:[30,45,60]}]},
+ {id:'bodyweight',name:'لياقة وزن الجسم',desc:'تمارين قوة بوزن جسمك في البيت، من دون أي أدوات.',
+  exercises:[
+   {id:'squat',ar:'سكوات وزن الجسم',how:'انزل بوركيك للخلف كأنك تجلس على كرسي، وركبتاك باتجاه أصابع قدميك، ثم قف.',sec:[30,40,50]},
+   {id:'pushup',ar:'ضغط',how:'المبتدئ: على الحائط أو الركبتين. المتوسط والمتقدم: على الأرض. جسمك خط مستقيم واحد.',sec:[20,30,40]},
+   {id:'bridge',ar:'جسر الورك',how:'استلقِ على ظهرك وارفع وركيك حتى يستقيم جسمك من الركبتين إلى الكتفين، ثم انزل ببطء.',sec:[30,40,50]},
+   {id:'plank',ar:'بلانك',how:'استند على ساعديك وأصابع قدميك وجسمك مستقيم. المبتدئ يمكنه إسناد ركبتيه.',sec:[20,35,50]},
+   {id:'climber',ar:'متسلق الجبال',how:'من وضع الضغط قرّب ركبتيك نحو صدرك بالتناوب ببطء وتحكم.',sec:[20,30,45]},
+   {id:'lunge',ar:'اندفاع خلفي بالتناوب',how:'اخطُ للخلف بساق واحدة وانزل قليلاً ثم عد، وبدّل الساقين. تمسّك بحائط عند الحاجة للتوازن.',sec:[30,40,50]},
+   {id:'superman',ar:'سوبرمان للظهر',how:'استلقِ على بطنك وارفع ذراعيك وساقيك قليلاً عن الأرض ثم انزل ببطء.',sec:[20,30,40]}]}];
+var FIT_CHALLENGES=[
+ {id:'walk',ar:'مشي سريع متواصل',target:['10 دقائق','15 دقيقة','20 دقيقة'],minutes:[10,15,20]},
+ {id:'squats',ar:'سكوات وزن الجسم على دفعات',target:['3 دفعات × 10 مرات','3 دفعات × 15 مرة','4 دفعات × 20 مرة'],minutes:[6,8,10]},
+ {id:'plank-total',ar:'بلانك بمجموع متراكم',target:['مجموع دقيقة واحدة','مجموع دقيقتين','مجموع 3 دقائق'],minutes:[3,5,7]},
+ {id:'stairs',ar:'صعود الدرج ونزوله بهدوء',target:['5 دقائق','8 دقائق','12 دقيقة'],minutes:[5,8,12]},
+ {id:'pushups',ar:'ضغط على دفعات',target:['3 دفعات × 5 مرات (حائط أو ركب)','3 دفعات × 10 مرات','4 دفعات × 15 مرة'],minutes:[5,7,9]},
+ {id:'march-day',ar:'مشي في المكان على فترات',target:['3 فترات × دقيقتين','3 فترات × 3 دقائق','4 فترات × 4 دقائق'],minutes:[6,9,16]},
+ {id:'stretch',ar:'إطالة وتمدد هادئ لكامل الجسم',target:['8 دقائق','10 دقائق','12 دقيقة'],minutes:[8,10,12]},
+ {id:'steps',ar:'خطوات خلال اليوم',target:['6000 خطوة','8000 خطوة','10000 خطوة'],minutes:[30,40,50]},
+ {id:'jacks-day',ar:'قفز خفيف أو خطوات جانبية سريعة على دفعات',target:['4 دفعات × 20 ثانية','5 دفعات × 30 ثانية','6 دفعات × 40 ثانية'],minutes:[4,6,8]},
+ {id:'bridge-day',ar:'جسر الورك على دفعات',target:['3 دفعات × 10 مرات','3 دفعات × 15 مرة','4 دفعات × 20 مرة'],minutes:[5,7,9]},
+ {id:'balance',ar:'توازن على ساق واحدة بالتناوب',target:['30 ثانية لكل ساق × مرتين','45 ثانية لكل ساق × مرتين','دقيقة لكل ساق × 3 مرات'],minutes:[3,4,7]},
+ {id:'climber-day',ar:'متسلق الجبال ببطء على دفعات',target:['3 دفعات × 20 ثانية','4 دفعات × 30 ثانية','5 دفعات × 40 ثانية'],minutes:[4,6,8]},
+ {id:'walk-meals',ar:'مشي خفيف بعد الوجبات',target:['5 دقائق بعد وجبة واحدة','5 دقائق بعد وجبتين','10 دقائق بعد وجبتين'],minutes:[5,10,20]},
+ {id:'core',ar:'بلانك جانبي بالتناوب',target:['20 ثانية لكل جانب × مرتين','30 ثانية لكل جانب × مرتين','45 ثانية لكل جانب × 3 مرات'],minutes:[3,4,6]}];
+function fitDayNumber(dateStr){
+  var p=String(dateStr).split('-');
+  return Math.floor(Date.UTC(+p[0],(+p[1])-1,+p[2])/86400000);
+}
+function fitAddDays(dateStr,n){
+  return new Date((fitDayNumber(dateStr)+n)*86400000).toISOString().slice(0,10);
+}
+function fitChallengeFor(dateStr){
+  var n=fitDayNumber(dateStr),len=FIT_CHALLENGES.length;
+  return FIT_CHALLENGES[((n%len)+len)%len];
+}
+function fitBuildSteps(routine,levelId){
+  var lv=fitLevel(levelId),li=fitLevelIndex(levelId),steps=[];
+  for(var r=1;r<=lv.rounds;r++){
+    routine.exercises.forEach(function(ex,i){
+      steps.push({type:'work',exId:ex.id,label:ex.ar,how:ex.how,sec:ex.sec[li],round:r});
+      var last=(r===lv.rounds&&i===routine.exercises.length-1);
+      if(!last){
+        if(i===routine.exercises.length-1)
+          steps.push({type:'rest',label:'راحة بين الجولات',how:'تنفس بعمق واشرب قليلاً من الماء إن احتجت.',sec:lv.roundRest,round:r});
+        else
+          steps.push({type:'rest',label:'راحة',how:'تنفس بعمق واستعد للتمرين التالي.',sec:lv.rest,round:r});
+      }
+    });
+  }
+  return steps;
+}
+function fitTotalSeconds(steps){
+  var t=0;steps.forEach(function(s){t+=s.sec;});return t;
+}
+function fitStreak(dates,todayStr){
+  var set={};dates.forEach(function(d){set[d]=true;});
+  var start=null;
+  if(set[todayStr])start=todayStr;
+  else if(set[fitAddDays(todayStr,-1)])start=fitAddDays(todayStr,-1);
+  else return 0;
+  var n=0,cur=start;
+  while(set[cur]){n++;cur=fitAddDays(cur,-1);}
+  return n;
+}
+function normalizeFitness(f){
+  var out={level:'beginner',timerEnabled:true,sessions:[],challenges:[]};
+  if(f&&typeof f==='object'){
+    if(f.level==='beginner'||f.level==='intermediate'||f.level==='advanced')out.level=f.level;
+    if(typeof f.timerEnabled==='boolean')out.timerEnabled=f.timerEnabled;
+    if(Array.isArray(f.sessions))out.sessions=f.sessions;
+    if(Array.isArray(f.challenges))out.challenges=f.challenges;
+  }
+  return out;
+}
+function fitStats(fitness,todayStr){
+  var f=normalizeFitness(fitness),minutes=0,dates=[];
+  f.sessions.forEach(function(s){minutes+=(+s.minutes||0);if(s.date)dates.push(s.date);});
+  f.challenges.forEach(function(c){minutes+=(+c.minutes||0);if(c.date)dates.push(c.date);});
+  return {sessions:f.sessions.length,challenges:f.challenges.length,
+    minutes:Math.round(minutes),streak:fitStreak(dates,todayStr)};
+}
+function fitAdvance(steps,idx,left){
+  if(idx>=steps.length)return {idx:idx,left:0,done:true,changed:false};
+  left--;
+  if(left>0)return {idx:idx,left:left,done:false,changed:false};
+  idx++;
+  if(idx>=steps.length)return {idx:idx,left:0,done:true,changed:true};
+  return {idx:idx,left:steps[idx].sec,done:false,changed:true};
+}
+/*fitness-logic-end*/
+
+/*fitness-ui-start*/
+var fitSession=null; /* {routine,level,steps,idx,left,paused,interval,elapsed,checked,nodes} */
+function fitStopInterval(){
+  if(fitSession&&fitSession.interval){clearInterval(fitSession.interval);fitSession.interval=null;}
+}
+function renderFitness(){
+  if(fitSession){renderFitSession();return;}
+  var box=$('tab-fitness');box.innerHTML='';
+  var f=state.fitness,li=fitLevelIndex(f.level);
+  box.appendChild(el('h3',null,'اللياقة'));
+  var safe=el('div','card');
+  safe.appendChild(el('div','extitle','قبل أن تبدأ'));
+  safe.appendChild(el('div','muted','أحمِ جسمك 3 إلى 5 دقائق بمشي خفيف وحركات بسيطة، وتوقف فوراً عند أي ألم أو دوار أو ضيق نفس غير معتاد. هذه تمارين عامة للياقة وليست علاجاً ولا بديلاً عن استشارة الطبيب إن كانت لديك حالة صحية.'));
+  box.appendChild(safe);
+
+  box.appendChild(el('h3',null,'مستواك'));
+  var seg=el('div','seg seg3');
+  FIT_LEVELS.forEach(function(lv){
+    var b=el('button','segbtn'+(f.level===lv.id?' on':''),lv.label);
+    b.addEventListener('click',function(){f.level=lv.id;save();renderFitness();});
+    seg.appendChild(b);
+  });
+  box.appendChild(seg);
+  box.appendChild(el('div','muted','المستوى يحدد مدة كل تمرين وعدد الجولات وهدف التحدي اليومي.'));
+
+  var tog=el('button','ghostbtn',f.timerEnabled?'مؤقّت اللياقة: مفعّل (اضغط للإيقاف)':'مؤقّت اللياقة: متوقف (اضغط للتفعيل)');
+  tog.addEventListener('click',function(){f.timerEnabled=!f.timerEnabled;save();renderFitness();});
+  box.appendChild(tog);
+  box.appendChild(el('div','muted',f.timerEnabled?
+    'المؤقّت يقودك خطوة خطوة بين التمرين والراحة مع تنبيه صوتي واهتزاز.':
+    'من دون مؤقّت: قائمة يدوية تؤشّر فيها إكمال كل تمرين بنفسك.'));
+
+  var st=fitStats(f,today());
+  box.appendChild(el('h3',null,'إنجازك في اللياقة'));
+  var grid=el('div','grid2');
+  [['جلسات منجزة',st.sessions],['تحديات منجزة',st.challenges],
+   ['سلسلة أيام متتالية',st.streak],['مجموع الدقائق',st.minutes]].forEach(function(pair){
+    var c=el('div','calcbox');c.style.margin='0';c.style.textAlign='center';
+    var big=el('div',null,String(pair[1]));big.style.fontSize='24px';big.style.fontWeight='800';big.style.color='var(--accent-dark)';
+    c.appendChild(big);c.appendChild(el('div','muted',pair[0]));grid.appendChild(c);
+  });
+  box.appendChild(grid);
+
+  var ch=fitChallengeFor(today());
+  var doneToday=f.challenges.filter(function(c){return c.date===today();})[0];
+  box.appendChild(el('h3',null,'تحدي اليوم'));
+  var cc=el('div','card phase');
+  cc.appendChild(el('div','extitle',ch.ar));
+  cc.appendChild(el('div','muted','هدف مستوى '+fitLevel(f.level).label+': '+ch.target[li]+' • نحو '+ch.minutes[li]+' دقيقة'));
+  cc.appendChild(el('div','muted','يتغير التحدي كل يوم بحسب التاريخ.'));
+  if(doneToday){
+    cc.appendChild(el('div','extitle','أنجزت تحدي اليوم ✓'));
+    var undo=el('button','smallbtn danger','إلغاء تسجيل تحدي اليوم');
+    undo.addEventListener('click',function(){
+      if(!confirm('إلغاء تسجيل تحدي اليوم؟'))return;
+      f.challenges=f.challenges.filter(function(c){return c.id!==doneToday.id;});
+      save();renderFitness();toast('أُلغي تسجيل التحدي');
+    });
+    cc.appendChild(undo);
+  }else{
+    var doneBtn=el('button','bigbtn','أنجزت التحدي ✓');
+    doneBtn.addEventListener('click',function(){
+      f.challenges.push({id:'fc'+Date.now(),date:today(),challengeId:ch.id,level:f.level,minutes:ch.minutes[li]});
+      save();renderFitness();toast('أحسنت، سُجّل تحدي اليوم ✓');
+    });
+    cc.appendChild(doneBtn);
+  }
+  box.appendChild(cc);
+
+  box.appendChild(el('h3',null,'جلسات اللياقة في البيت'));
+  FIT_ROUTINES.forEach(function(rt){
+    var steps=fitBuildSteps(rt,f.level);
+    var mins=Math.max(1,Math.round(fitTotalSeconds(steps)/60));
+    var c=el('div','card');
+    c.appendChild(el('div','extitle',rt.name));
+    c.appendChild(el('div','muted',rt.desc));
+    c.appendChild(el('div','muted','نحو '+mins+' دقيقة • '+fitLevel(f.level).rounds+(fitLevel(f.level).rounds===1?' جولة واحدة':' جولات')+' • مستوى '+fitLevel(f.level).label));
+    rt.exercises.forEach(function(ex){
+      c.appendChild(el('div','mealitem',ex.ar+' — '+ex.sec[li]+' ثانية'));
+    });
+    var start=el('button','bigbtn',f.timerEnabled?'ابدأ بالمؤقّت':'ابدأ يدوياً');
+    start.addEventListener('click',function(){startFitSession(rt);});
+    c.appendChild(start);
+    box.appendChild(c);
+  });
+
+  var hist=f.sessions.slice().reverse().slice(0,5);
+  if(hist.length){
+    box.appendChild(el('h3',null,'آخر جلسات اللياقة'));
+    hist.forEach(function(s){
+      var c=el('div','card row');
+      c.appendChild(el('div',null,(s.routineName||'جلسة لياقة')+' — '+s.date+' • '+s.minutes+' دقيقة • '+fitLevel(s.level).label));
+      var del=el('button','smallbtn danger','حذف');
+      del.addEventListener('click',function(){
+        if(!confirm('حذف هذه الجلسة من سجل اللياقة؟'))return;
+        f.sessions=f.sessions.filter(function(x){return x.id!==s.id;});
+        save();renderFitness();toast('حُذفت الجلسة');
+      });
+      c.appendChild(del);box.appendChild(c);
+    });
+  }
+}
+function fitLeftSeconds(sess){
+  if(sess.paused)return Math.max(0,Math.ceil(sess.pausedLeftMs/1000));
+  return Math.max(0,Math.ceil((sess.stepEndsAt-Date.now())/1000));
+}
+function fitElapsedSeconds(sess){
+  var ms=sess.activeMs+(sess.paused?0:Date.now()-sess.resumeStamp);
+  return Math.max(0,Math.round(ms/1000));
+}
+function startFitSession(routine){
+  unlockAudio(); /* inside the «ابدأ» tap, so the end-of-step beep can sound on iPhone */
+  var f=state.fitness;
+  var steps=fitBuildSteps(routine,f.level);
+  var now=Date.now();
+  /* no navStack entry: the session is not a modal. Leaving the tab (or pressing
+     back) keeps it running, and finishing never drags the user back here. */
+  fitSession={routine:routine,level:f.level,steps:steps,idx:0,
+    left:steps.length?steps[0].sec:0,paused:false,interval:null,elapsed:0,
+    stepEndsAt:now+(steps.length?steps[0].sec:0)*1000,pausedLeftMs:0,
+    activeMs:0,resumeStamp:now,checked:{},nodes:{}};
+  renderFitSession();
+  if(f.timerEnabled){
+    fitSession.interval=setInterval(fitTick,1000);
+  }
+}
+function fitTick(){
+  if(!fitSession||fitSession.paused)return;
+  var sess=fitSession,now=Date.now(),changed=false;
+  /* real clock, not tick counting: if the screen was locked and ticks were
+     throttled, jump straight to the step the clock says we are on */
+  while(sess.idx<sess.steps.length&&sess.stepEndsAt<=now){
+    sess.idx++;changed=true;
+    if(sess.idx<sess.steps.length)sess.stepEndsAt+=sess.steps[sess.idx].sec*1000;
+  }
+  sess.elapsed=fitElapsedSeconds(sess);
+  if(sess.idx>=sess.steps.length){
+    if(changed){beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+    finishFitSession();return;
+  }
+  sess.left=fitLeftSeconds(sess);
+  if(changed){beep();if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+  drawFitTimer();
+}
+function drawFitTimer(){
+  if(!fitSession||!fitSession.nodes.time)return;
+  var s=fitSession.steps[fitSession.idx],n=fitSession.nodes;
+  if(!s)return;
+  n.label.textContent=s.label;
+  n.how.textContent=s.how||'';
+  fitSession.left=fitLeftSeconds(fitSession);
+  n.time.textContent=fmtClock(fitSession.left);
+  n.progress.textContent='الخطوة '+(fitSession.idx+1)+' من '+fitSession.steps.length+
+    ' • الجولة '+s.round+' من '+fitLevel(fitSession.level).rounds+
+    (fitSession.paused?' • متوقف مؤقتاً':'');
+  var next=fitSession.steps[fitSession.idx+1];
+  n.next.textContent=next?'التالي: '+next.label:'هذه الخطوة الأخيرة';
+  n.pause.textContent=fitSession.paused?'استئناف':'إيقاف مؤقت';
+}
+function renderFitSession(){
+  var box=$('tab-fitness');box.innerHTML='';
+  var f=state.fitness,sess=fitSession;
+  box.appendChild(el('h3',null,sess.routine.name+' — '+fitLevel(sess.level).label));
+  if(f.timerEnabled){
+    var c=el('div','card');
+    var label=el('div','extitle');label.style.textAlign='center';label.style.fontSize='22px';
+    var how=el('div','muted');how.style.textAlign='center';
+    var time=el('div','fittime','0:00');
+    var progress=el('div','muted');progress.style.textAlign='center';
+    var next=el('div','muted');next.style.textAlign='center';
+    c.appendChild(label);c.appendChild(how);c.appendChild(time);
+    c.appendChild(progress);c.appendChild(next);
+    var row=el('div','row');
+    var pause=el('button','smallbtn','إيقاف مؤقت');pause.style.flex='1';
+    pause.addEventListener('click',function(){
+      var now=Date.now();
+      if(sess.paused){
+        sess.paused=false;sess.stepEndsAt=now+sess.pausedLeftMs;sess.resumeStamp=now;
+      }else{
+        sess.paused=true;sess.pausedLeftMs=Math.max(0,sess.stepEndsAt-now);
+        sess.activeMs+=now-sess.resumeStamp;
+      }
+      drawFitTimer();
+    });
+    var skip=el('button','smallbtn','تخطي الخطوة');skip.style.flex='1';
+    skip.addEventListener('click',function(){
+      sess.idx++;
+      if(sess.idx>=sess.steps.length){finishFitSession();return;}
+      sess.left=sess.steps[sess.idx].sec;
+      if(sess.paused)sess.pausedLeftMs=sess.left*1000;
+      else sess.stepEndsAt=Date.now()+sess.left*1000;
+      drawFitTimer();
+    });
+    row.appendChild(pause);row.appendChild(skip);c.appendChild(row);
+    box.appendChild(c);
+    sess.nodes={label:label,how:how,time:time,progress:progress,next:next,pause:pause};
+    drawFitTimer();
+  }else{
+    box.appendChild(el('div','muted','أشّر إكمال كل تمرين، ثم اضغط «إنهاء الجلسة». الراحة بين التمارين بحسب شعورك.'));
+    var work=sess.steps.filter(function(s){return s.type==='work';});
+    var finish=el('button','bigbtn','إنهاء الجلسة وتسجيلها');
+    function refreshFinish(){
+      var all=work.every(function(s,i){return sess.checked[i];});
+      finish.disabled=!all;
+      finish.style.opacity=all?'1':'0.45';
+    }
+    work.forEach(function(s,i){
+      var b=el('button','fitcheck'+(sess.checked[i]?' done':''));
+      var mark=el('span','fitmark',sess.checked[i]?'✓':'○');
+      var txt=el('span',null,s.label+' — '+s.sec+' ثانية'+(fitLevel(sess.level).rounds>1?' • الجولة '+s.round:''));
+      b.appendChild(mark);b.appendChild(txt);
+      b.addEventListener('click',function(){
+        sess.checked[i]=!sess.checked[i];
+        b.className='fitcheck'+(sess.checked[i]?' done':'');
+        mark.textContent=sess.checked[i]?'✓':'○';
+        refreshFinish();
+      });
+      box.appendChild(b);
+      var how=el('div','muted',s.how);how.style.padding='0 6px 6px';
+      box.appendChild(how);
+    });
+    finish.addEventListener('click',function(){finishFitSession();});
+    box.appendChild(finish);
+    refreshFinish();
+  }
+  var cancel=el('button','ghostbtn','إلغاء الجلسة من دون تسجيل');
+  cancel.addEventListener('click',function(){
+    if(!confirm('إلغاء الجلسة من دون تسجيلها؟'))return;
+    fitStopInterval();fitSession=null;renderFitness();
+  });
+  box.appendChild(cancel);
+}
+function finishFitSession(){
+  if(!fitSession)return;
+  var sess=fitSession;
+  fitStopInterval();
+  /* cap at the routine length: a late tick after screen lock must not inflate minutes */
+  var elapsed=Math.min(fitElapsedSeconds(sess),fitTotalSeconds(sess.steps));
+  var minutes=state.fitness.timerEnabled?
+    Math.max(1,Math.round(elapsed/60)):
+    Math.max(1,Math.round(fitTotalSeconds(sess.steps)/60));
+  state.fitness.sessions.push({id:'f'+Date.now(),date:today(),
+    routineId:sess.routine.id,routineName:sess.routine.name,level:sess.level,
+    minutes:minutes,mode:state.fitness.timerEnabled?'timer':'manual'});
+  save();
+  fitSession=null;
+  /* record only: never popNav here, so a timer ending while the user is on
+     another tab does not drag them back, and no dead back-entry is left */
+  if(currentTab==='fitness')renderFitness();
+  toast('أحسنت، سُجّلت جلسة اللياقة ✓');
+}
+/*fitness-ui-end*/
 
 /* ---------- progress ---------- */
 function drawChart(canvas,points,label){
@@ -1089,7 +1468,7 @@ function renderSettings(){
   var box=$('tab-settings');box.innerHTML='';
   box.appendChild(el('h3',null,'الإعدادات'));
   var info=el('div','card');
-  info.appendChild(el('div',null,'Alforsan v2.4'));
+  info.appendChild(el('div',null,'Alforsan v2.5'));
   info.appendChild(el('div','muted','بياناتك محفوظة على جهازك فقط، من دون حساب. احتفظ بنسخة احتياطية دورياً حتى لا تضيع بياناتك إذا غيّرت هاتفك.'));
   info.appendChild(el('div','muted','جلسات مسجلة: '+state.sessions.length+' • جداول: '+state.programs.length));
   box.appendChild(info);
@@ -1108,12 +1487,15 @@ function renderSettings(){
       try{var data=JSON.parse(t);
         if(!data.sessions)throw new Error('bad');
         state=Object.assign({customExercises:[],programs:[],activeProgramId:null,
-          sessions:[],bodyWeights:[],phases:[],activePhaseId:null},data);
-        save();toast('تم الاستيراد ✓');$('restplus').addEventListener('click',function(){restTimer.left+=30;restTimer.total+=30;drawRestBar();});
-$('restskip').addEventListener('click',function(){stopRest();});
-showTab('home');
-checkReminder();
-setInterval(checkReminder,60000);
+          sessions:[],bodyWeights:[],phases:[],activePhaseId:null,
+          fitness:{level:'beginner',timerEnabled:true,sessions:[],challenges:[]},
+          settings:{restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}}},data);
+        state.fitness=normalizeFitness(data.fitness);
+        state.settings=Object.assign({restEnabled:true,restSeconds:90,reminders:{enabled:false,days:[],time:'17:00',lastNotified:''}},data.settings||{});
+        state.settings.reminders=Object.assign({enabled:false,days:[],time:'17:00',lastNotified:''},(data.settings||{}).reminders||{});
+        save();toast('تم الاستيراد ✓');
+        showTab('home');
+        checkReminder(); /* imported settings may enable a due reminder; adds no handlers */
       }catch(e){toast('الملف غير صالح');}});});
   box.appendChild(imp);box.appendChild(file);
   box.appendChild(el('h3',null,'مؤقّت الراحة بين الجولات'));
@@ -1194,4 +1576,19 @@ window.addEventListener('appinstalled',function(){
 });
 checkInstalledRelatedApps();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+/* boot init, bound exactly once here (never inside import) */
+if(!$('restplus').dataset.bound){
+  $('restplus').dataset.bound='1';$('restskip').dataset.bound='1';
+  $('restplus').addEventListener('click',function(){
+    unlockAudio();
+    if(restTimer.interval){restTimer.endsAt+=30000;restTimer.total+=30;restTick();}
+  });
+  $('restskip').addEventListener('click',function(){stopRest();});
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)return;
+  restTick();fitTick();checkReminder();
+});
 showTab('home');
+checkReminder();
+setInterval(checkReminder,60000);
